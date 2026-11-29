@@ -1,0 +1,47 @@
+**1. 图元绘制与顶点**
+
+* `glBegin()` / `glEnd()`
+* `glVertex2f()` / `glVertex2i()` / `glVertex3fv()`
+* `GL_POINTS`、`GL_LINES`、`GL_LINE_STRIP`、`GL_LINE_LOOP`
+* `GL_POLYGON`、`GL_TRIANGLES`、`GL_TRIANGLE_STRIP`、`GL_TRIANGLE_FAN`
+* `GL_QUADS`、`GL_QUAD_STRIP`
+* `glPointSize()`
+* `glLineWidth()`
+
+**2. 颜色、着色与点画**
+
+* `glColor3f()` / `glColor3fv()`
+* `glShadeModel(GL_FLAT)` / `glShadeModel(GL_SMOOTH)`
+* `glEnable(GL_LINE_STIPPLE)` / `glDisable(GL_LINE_STIPPLE)`
+* `glLineStipple()`
+* `glEnable(GL_POLYGON_STIPPLE)` / `glDisable(GL_POLYGON_STIPPLE)`
+* `glPolygonStipple()`
+
+**3. 几何变换与矩阵堆栈**
+
+* `glTranslatef()`
+* `glRotatef()`
+* `glMatrixMode(GL_MODELVIEW)` / `GL_PROJECTION`
+* `glLoadIdentity()`
+* `glPushMatrix()` / `glPopMatrix()`
+
+**4. 相机与投影**
+
+* `gluLookAt()`
+* `glOrtho()`
+* `glFrustum()`
+* `gluPerspective()`
+
+**5. 光照、法线与材质**
+
+* `glEnable(GL_LIGHTING)` / `glDisable(GL_LIGHTING)`
+* `glLightfv()`
+* `glNormal3f()` / `glNormal3fv()`
+* `glMaterialfv()`
+
+**6. 纹理映射**
+
+* `glTexCoord2f()`
+* `glTexParameteri()`（含 `GL_TEXTURE_WRAP_S`、`GL_TEXTURE_WRAP_T`、`GL_CLAMP`、`GL_REPEAT`、`GL_TEXTURE_MAG_FILTER`、`GL_TEXTURE_MIN_FILTER`、`GL_NEAREST`、`GL_LINEAR`）
+* `glTexImage2D()`
+* `gluBuild2DMipmaps()`

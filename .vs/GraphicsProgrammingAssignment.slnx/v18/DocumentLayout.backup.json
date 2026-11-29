@@ -3,8 +3,32 @@
   "WorkspaceRootPath": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\drawCharacter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawBody.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GraphicsProgrammingAssignment\\drawBody.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\main.hpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawHead.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GraphicsProgrammingAssignment\\drawHead.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSword.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:GraphicsProgrammingAssignment\\drawSword.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -19,15 +43,87 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "drawCharacter.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawCharacter.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawCharacter.cpp",
+              "ViewState": "AgIAAL8GAAAAAAAAAAAAAPgGAAAnAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-28T18:14:39.907Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "animation.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\animation.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\animation.cpp",
+              "ViewState": "AgIAAAkAAAAAAAAAAAAAABcAAAARAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-28T17:59:03.523Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "drawBody.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawBody.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawBody.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawBody.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawBody.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-28T12:47:52.726Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "drawHead.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawHead.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawHead.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawHead.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawHead.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-28T12:47:52.789Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "main.hpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.hpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\main.hpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.hpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\main.hpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000680|",
+              "WhenOpened": "2026-11-26T05:58:00.971Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "drawSword.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSword.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawSword.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSword.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawSword.cpp",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABgAAAAPAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-11-28T12:47:52.805Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
               "Title": "main.cpp",
               "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp",
               "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\main.cpp",
               "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp",
               "RelativeToolTip": "GraphicsProgrammingAssignment\\main.cpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAJAAAAAAAAAA==",
+              "ViewState": "AgIAAFAAAAAAAAAAAAAAAF8AAAAYAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-11-10T04:10:12.79Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-10T04:10:12.79Z"
             }
           ]
         }
