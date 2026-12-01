@@ -4,8 +4,6 @@
 
 int index = 6;
 bool holdSword = false;
-DWORD previousFrameTime = 0;
-float rotationAngle = 0.0f;
 float headUpDown = 0.0f;
 float headLeftRight = 0.0f;
 float leftArmTurn = 0.0f;
@@ -19,31 +17,43 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		break;
-
 	case WM_KEYDOWN:
-		if (wParam == VK_ESCAPE) PostQuitMessage(0);
-		if (wParam == '1') index = 1;
-		if (wParam == '2') index = 2;
-		if (wParam == '3') index = 3;
-		if (wParam == '4') index = 4;
-		if (wParam == '5') index = 5;
-		if (wParam == '6') index = 6;
-		if (wParam == 'S') holdSword = !holdSword;
+		switch (wParam) {
+		case VK_ESCAPE: PostQuitMessage(0); break;
+		case '1': index = 1; break;
+		case '2': index = 2; break;
+		case '3': index = 3; break;
+		case '4': index = 4; break;
+		case '5': index = 5; break;
+		case '6': index = 6; break;
+		case 'S': holdSword = !holdSword; break;
+		case VK_SHIFT: toggleProjectionMode(); break;
+		case VK_SPACE: toggleLighting(); break;
 
-		if (wParam == VK_UP && headUpDown > -20.0f) headUpDown -= 5.0f;
-		if (wParam == VK_DOWN && headUpDown < 20.0f) headUpDown += 5.0f;
-		if (wParam == VK_LEFT && headLeftRight > -45.0f) headLeftRight -= 5.0f;
-		if (wParam == VK_RIGHT && headLeftRight < 45.0f) headLeftRight += 5.0f;
+		case VK_NUMPAD8: adjustLightPosition(0.0f, 0.5f, 0.0f); break;
+		case VK_NUMPAD2: adjustLightPosition(0.0f, -0.5f, 0.0f); break;
+		case VK_NUMPAD4: adjustLightPosition(-0.5f, 0.0f, 0.0f); break;
+		case VK_NUMPAD6: adjustLightPosition(0.5f, 0.0f, 0.0f); break;
+		case VK_NUMPAD9: adjustLightPosition(0.0f, 0.0f, 0.5f); break;
+		case VK_NUMPAD3: adjustLightPosition(0.0f, 0.0f, -0.5f); break;
 
-		if (wParam == 'Q' && leftArmTurn < 20.0f) leftArmTurn += 5.0f;
-		if (wParam == 'E' && leftArmTurn > -55.0f) leftArmTurn -= 5.0f;
-		if (wParam == 'A' && leftLowerArmTurn < 70.0f) leftLowerArmTurn += 5.0f;
-		if (wParam == 'D' && leftLowerArmTurn > -70.0f) leftLowerArmTurn -= 5.0f;
+		case VK_UP: if (headUpDown > -20.0f) headUpDown -= 5.0f; break;
+		case VK_DOWN: if (headUpDown < 20.0f) headUpDown += 5.0f; break;
+		case VK_LEFT: if (headLeftRight > -45.0f) headLeftRight -= 5.0f; break;
+		case VK_RIGHT: if (headLeftRight < 45.0f) headLeftRight += 5.0f; break;
 
-		if (wParam == 'U' && rightArmTurn > -20.0f) rightArmTurn -= 5.0f;
-		if (wParam == 'O' && rightArmTurn < 55.0f) rightArmTurn += 5.0f;
-		if (wParam == 'J' && rightLowerArmTurn > -70.0f) rightLowerArmTurn -= 5.0f;
-		if (wParam == 'L' && rightLowerArmTurn < 70.0f) rightLowerArmTurn += 5.0f;
+		case 'Q': if (leftArmTurn < 20.0f) leftArmTurn += 5.0f; break;
+		case 'E': if (leftArmTurn > -55.0f) leftArmTurn -= 5.0f; break;
+		case 'A': if (leftLowerArmTurn < 70.0f) leftLowerArmTurn += 5.0f; break;
+		case 'D': if (leftLowerArmTurn > -70.0f) leftLowerArmTurn -= 5.0f; break;
+		case 'U': if (rightArmTurn > -20.0f) rightArmTurn -= 5.0f; break;
+		case 'O': if (rightArmTurn < 55.0f) rightArmTurn += 5.0f; break;
+		case 'J': if (rightLowerArmTurn > -70.0f) rightLowerArmTurn -= 5.0f; break;
+		case 'L': if (rightLowerArmTurn < 70.0f) rightLowerArmTurn += 5.0f; break;
+
+		default: 
+			break;
+		}
 		break;
 
 	default:
@@ -86,16 +96,10 @@ void display()
 
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();
-	const DWORD currentFrameTime = GetTickCount();
-	float deltaSeconds = 0.0f;
-	if (previousFrameTime != 0) {
-		deltaSeconds = (currentFrameTime - previousFrameTime) / 1000.0f;
-		updateAnimation(deltaSeconds);
-	}
-	previousFrameTime = currentFrameTime;
-	rotationAngle += 20.0f * deltaSeconds;
-	if (rotationAngle >= 360.0f) rotationAngle -= 360.0f;
-	glRotatef(rotationAngle, 0.0f, 1.0f, 0.0f);
+	applyViewportCamera();
+	applyLighting();
+	updateAnimation();
+	glRotatef(getRotationAngle(), 0.0f, 1.0f, 0.0f);
 
 	switch (index) {
 	case 1:
@@ -138,6 +142,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nCmdShow)
 	initPixelFormat(hdc);
 	HGLRC hglrc = wglCreateContext(hdc);
 	if (!wglMakeCurrent(hdc, hglrc)) return false;
+	resizeViewport(800, 800);
+	initializeLighting();
 	ShowWindow(hWnd, nCmdShow);
 	MSG msg;
 	ZeroMemory(&msg, sizeof(msg));

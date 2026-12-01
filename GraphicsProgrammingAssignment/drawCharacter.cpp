@@ -56,7 +56,7 @@ void drawBladeSides()
 	glVertex3f(bladeWidth,-1.00f,backZ); glVertex3f(bladeWidth,-1.00f,frontZ);
 	glEnd();
 
-		// Bottom edge.
+		// Bottom edge
 	glBegin(GL_QUADS);
 	glVertex3f(-bladeWidth,-1.00f,frontZ); glVertex3f(0.0f,-1.00f,frontRidgeZ);
 	glVertex3f(0.0f,-1.00f,backRidgeZ); glVertex3f(-bladeWidth,-1.00f,backZ);

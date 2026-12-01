@@ -144,6 +144,8 @@
   <ItemGroup>
 	<ClCompile Include="drawCharacter.cpp" />
 	<ClCompile Include="animation.cpp" />
+	<ClCompile Include="viewport.cpp" />
+	<ClCompile Include="lighting.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
