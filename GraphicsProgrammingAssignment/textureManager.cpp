@@ -2,21 +2,21 @@
 #include "textureManager.hpp"
 #include <string>
 
-static GLuint textureIds[TEXTURE_COUNT] = {};
+static GLuint loadedTextureIds[TEXTURE_COUNT] = {};
 
 bool loadAllTextures(const char* directory)
 {
-	const std::string textureDirectory = directory;
+	const std::string textureFolder = directory;
 	const struct {
 		ManagedTextureSlot slot;
 		const char* path;
 	} textures[] = {
-		{TEXTURE_SWORD_1, "SwordTexture1.bmp"},
-		{TEXTURE_SWORD_2, "SwordTexture2.bmp"},
-		{TEXTURE_SWORD_3, "SwordTexture3.bmp"},
-		{TEXTURE_SWORD_4, "SwordTexture4.bmp"},
-		{TEXTURE_SPEAR_METAL, "SpearMetal.bmp"},
-		{TEXTURE_SPEAR_WOOD, "SpearWood.bmp"},
+		{TEXTURE_SWORD_1, "Sword\\SwordTexture1.bmp"},
+		{TEXTURE_SWORD_2, "Sword\\SwordTexture2.bmp"},
+		{TEXTURE_SWORD_3, "Sword\\SwordTexture3.bmp"},
+		{TEXTURE_SWORD_4, "Sword\\SwordTexture4.bmp"},
+		{TEXTURE_SPEAR_METAL, "Spear\\SpearMetal.bmp"},
+		{TEXTURE_SPEAR_WOOD, "Spear\\SpearWood.bmp"},
 		{TEXTURE_GRASS_TILE, "grass_tile.bmp"},
 		{TEXTURE_SKY_BACK, "Sky\\back.bmp"},
 		{TEXTURE_SKY_FRONT, "Sky\\front.bmp"},
@@ -35,17 +35,21 @@ bool loadAllTextures(const char* directory)
 		{TEXTURE_SKY_NIGHT_LEFT, "Sky\\night_left.bmp"},
 		{TEXTURE_SKY_NIGHT_RIGHT, "Sky\\night_right.bmp"},
 		{TEXTURE_SKY_NIGHT_TOP, "Sky\\night_top.bmp"},
-		{TEXTURE_SKY_NIGHT_BOTTOM, "Sky\\night_bottom.bmp"}
+		{TEXTURE_SKY_NIGHT_BOTTOM, "Sky\\night_bottom.bmp"},
+		{TEXTURE_CLOTH_BLUE_OUTFIT, "Clothes\\Blue_Outfit.bmp"},
+		{TEXTURE_CLOTH_BLUE_ARMS_LEGS, "Clothes\\Blue_ArmsLegs.bmp"},
+		{TEXTURE_CLOTH_RED_OUTFIT, "Clothes\\Red_Outfit.bmp"},
+		{TEXTURE_CLOTH_RED_ARMS_LEGS, "Clothes\\Red_ArmsLegs.bmp"}
 	};
 
-	bool allLoaded = true;
+	bool allTexturesLoaded = true;
 	for (const auto& texture : textures) {
-		const std::string path = textureDirectory + texture.path;
+		const std::string path = textureFolder + texture.path;
 		if (!loadTexture(texture.slot, path.c_str())) {
-			allLoaded = false;
+			allTexturesLoaded = false;
 		}
 	}
-	return allLoaded;
+	return allTexturesLoaded;
 }
 
 bool loadTexture(ManagedTextureSlot slot, const char* fileName)
@@ -69,15 +73,15 @@ bool loadTexture(ManagedTextureSlot slot, const char* fileName)
 		return false;
 	}
 
-	GLuint textureId = 0;
-	glGenTextures(1, &textureId);
-	if (textureId == 0) {
+	GLuint loadedTextureId = 0;
+	glGenTextures(1, &loadedTextureId);
+	if (loadedTextureId == 0) {
 		DeleteObject(hBitmap);
 		return false;
 	}
 
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-	glBindTexture(GL_TEXTURE_2D, textureId);
+	glBindTexture(GL_TEXTURE_2D, loadedTextureId);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, bitmap.bmWidth, bitmap.bmHeight, 0,
@@ -87,19 +91,19 @@ bool loadTexture(ManagedTextureSlot slot, const char* fileName)
 	DeleteObject(hBitmap);
 
 	deleteTexture(slot);
-	textureIds[slot] = textureId;
+	loadedTextureIds[slot] = loadedTextureId;
 	return true;
 }
 
 bool bindTexture(ManagedTextureSlot slot)
 {
-	if (slot < 0 || slot >= TEXTURE_COUNT || textureIds[slot] == 0) {
+	if (slot < 0 || slot >= TEXTURE_COUNT || loadedTextureIds[slot] == 0) {
 		unbindTexture();
 		return false;
 	}
 
 	glEnable(GL_TEXTURE_2D);
-	glBindTexture(GL_TEXTURE_2D, textureIds[slot]);
+	glBindTexture(GL_TEXTURE_2D, loadedTextureIds[slot]);
 	return true;
 }
 
@@ -111,9 +115,9 @@ void unbindTexture()
 
 void deleteTexture(ManagedTextureSlot slot)
 {
-	if (slot >= 0 && slot < TEXTURE_COUNT && textureIds[slot] != 0) {
-		glDeleteTextures(1, &textureIds[slot]);
-		textureIds[slot] = 0;
+	if (slot >= 0 && slot < TEXTURE_COUNT && loadedTextureIds[slot] != 0) {
+		glDeleteTextures(1, &loadedTextureIds[slot]);
+		loadedTextureIds[slot] = 0;
 	}
 }
 

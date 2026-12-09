@@ -1,12 +1,118 @@
 #include "main.hpp"
 #include "textureManager.hpp"
 
-bool orbitingSword = false;
+bool swordsOrbit = false;
 static ManagedTextureSlot swordTexture = TEXTURE_SWORD_1;
+static bool redOutfit = false;
+
+// Skin
+const float skinR = 0.96f, skinG = 0.86f, skinB = 0.74f;
+
+// Hair
+const float hairBaseR  = 0.52f, hairBaseG  = 0.32f, hairBaseB  = 0.18f;
+
+// Ear inside
+const float earInnerR = 0.94f, earInnerG = 0.82f, earInnerB = 0.70f;
+// Ear outside
+const float earOuterR = 0.52f, earOuterG = 0.32f, earOuterB = 0.18f;
+
+// Hair band
+const float bandR = 0.15f, bandG = 0.55f, bandB = 0.55f;
+
+// Face colors
+const float eyeScleraR = 1.00f, eyeScleraG = 1.00f, eyeScleraB = 1.00f;
+const float eyeIrisR   = 0.46f, eyeIrisG   = 0.24f, eyeIrisB   = 0.10f;
+const float eyePupilR  = 0.08f, eyePupilG  = 0.04f, eyePupilB  = 0.04f;
+const float eyeLashR   = 0.12f, eyeLashG   = 0.08f, eyeLashB   = 0.06f;
+const float browR      = 0.34f, browG      = 0.18f, browB      = 0.08f;
+const float noseR      = 0.20f, noseG      = 0.10f, noseB      = 0.08f;
+const float mouthR     = 0.35f, mouthG     = 0.12f, mouthB     = 0.10f;
+const float whiskerR   = 0.60f, whiskerG   = 0.38f, whiskerB   = 0.22f;
+
+// Color Palette based on Gemini_Generated_Image.jpeg
+// Skin (Neck & Upper Chest)
+const float bodySkinR          = 0.96f, bodySkinG          = 0.86f, bodySkinB          = 0.74f;
+
+// Inner White Shirt & Pleated Under-Robe
+const float innerWhiteR    = 0.94f, innerWhiteG    = 0.95f, innerWhiteB    = 0.97f;
+
+// Teal Outer Vest & Robe Flaps
+const float robeTealR      = 0.18f, robeTealG      = 0.54f, robeTealB      = 0.52f;
+
+// Red Collar Sash / Trim
+const float redTrimR       = 0.78f, redTrimG       = 0.20f, redTrimB       = 0.18f;
+
+// Leather Belt & Gold Buckle
+const float leatherR       = 0.36f, leatherG       = 0.20f, leatherB       = 0.12f;
+const float goldR          = 0.88f, goldG          = 0.72f, goldB          = 0.28f;
+
+// Tabard Hanging Sash
+const float tabardTealR    = 0.14f, tabardTealG    = 0.48f, tabardTealB    = 0.46f;
+const float tabardBorderR  = 0.78f, tabardBorderG  = 0.22f, tabardBorderB  = 0.18f;
+
+// Fox Tail
+const float tailOrangeR    = 0.88f, tailOrangeG    = 0.46f, tailOrangeB    = 0.16f;
+const float tailWhiteR     = 0.95f, tailWhiteG     = 0.92f, tailWhiteB     = 0.88f;
+
+static const float characterScale = 0.75f;
+static const float bodyScaleX = 0.72f;
+static const float bodyScaleY = 0.65f;
+static const float bodyScaleZ = 0.76f;
+
+void toggleClothingSet()
+{
+	redOutfit = !redOutfit;
+}
+
+static ManagedTextureSlot outfitTexture()
+{
+	if (redOutfit) return TEXTURE_CLOTH_RED_OUTFIT;
+	return TEXTURE_CLOTH_BLUE_OUTFIT;
+}
+
+static ManagedTextureSlot limbTexture()
+{
+	if (redOutfit) return TEXTURE_CLOTH_RED_ARMS_LEGS;
+	return TEXTURE_CLOTH_BLUE_ARMS_LEGS;
+}
+
+static bool beginClothTexture(ManagedTextureSlot texture, bool generateObjectCoordinates = true)
+{
+	if (isModelLightingEnabled()) {
+		glDisable(GL_TEXTURE_GEN_S);
+		glDisable(GL_TEXTURE_GEN_T);
+		unbindTexture();
+		glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+		return false;
+	}
+	if (!bindTexture(texture)) return false;
+	glDisable(GL_TEXTURE_GEN_S);
+	glDisable(GL_TEXTURE_GEN_T);
+	glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+	if (generateObjectCoordinates) {
+		const GLfloat sPlane[] = { 1.0f, 0.0f, 0.0f, 0.5f };
+		const GLfloat tPlane[] = { 0.0f, 0.7142857f, 0.0f, 0.5f };
+		glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_OBJECT_LINEAR);
+		glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_OBJECT_LINEAR);
+		glTexGenfv(GL_S, GL_OBJECT_PLANE, sPlane);
+		glTexGenfv(GL_T, GL_OBJECT_PLANE, tPlane);
+		glEnable(GL_TEXTURE_GEN_S);
+		glEnable(GL_TEXTURE_GEN_T);
+	}
+	return true;
+}
+
+static void endClothTexture()
+{
+	glDisable(GL_TEXTURE_GEN_S);
+	glDisable(GL_TEXTURE_GEN_T);
+	unbindTexture();
+	glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+}
 
 void cycleSwordTexture()
 {
-	if (holdSpear) {
+	if (isHoldingSpear) {
 		cycleSpearTexture();
 		return;
 	}
@@ -19,7 +125,7 @@ void cycleSwordTexture()
 
 static void setSwordColor(float red, float green, float blue)
 {
-	if (orbitingSword) {
+	if (swordsOrbit) {
 		surfaceColor(0.58f, 0.91f, 0.94f);
 	} else {
 		surfaceColor(red, green, blue);
@@ -41,7 +147,7 @@ static void drawBlade(bool useBladeTexture)
 {
 	unbindTexture();
 	float red = 0.78f, green = 0.80f, blue = 0.84f;
-	if (orbitingSword) {
+	if (swordsOrbit) {
 		red = 0.58f; green = 0.91f; blue = 0.94f;
 	}
 	if (useBladeTexture) {
@@ -67,7 +173,9 @@ static void drawBlade(bool useBladeTexture)
 	};
 
 	// Tip
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_1 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	colorFace(0.0f, tipY, bladeTipZ, -bladeWidth, shoulderY, bladeEdgeZ,
 	          0.0f, shoulderY, bladeRidgeZ, red, green, blue);
 	bladeVertex(0.0f, tipY, bladeTipZ);
@@ -79,10 +187,13 @@ static void drawBlade(bool useBladeTexture)
 	bladeVertex(0.0f, tipY, bladeTipZ);
 	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
 	bladeVertex(bladeWidth, shoulderY, bladeEdgeZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_1) glEnable(GL_LIGHTING);
 
 	// Main blade panels
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_2 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	colorFace(-bladeWidth, baseY, bladeEdgeZ, 0.0f, baseY, bladeRidgeZ,
 	          0.0f, shoulderY, bladeRidgeZ, red, green, blue);
 	bladeVertex(-bladeWidth, baseY, bladeEdgeZ);
@@ -96,7 +207,8 @@ static void drawBlade(bool useBladeTexture)
 	bladeVertex(bladeWidth, baseY, bladeEdgeZ);
 	bladeVertex(bladeWidth, shoulderY, bladeEdgeZ);
 	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_2) glEnable(GL_LIGHTING);
 	unbindTexture();
 }
 
@@ -120,103 +232,160 @@ void drawBladeSides()
 		const float tipZ = 0.0f;
 		// Tip sides
 	swordFaceNormal(0.0f,3.45f,tipZ, -bladeWidth,2.70f,frontZ, -bladeWidth,2.70f,backZ);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_3 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.0f,3.45f,tipZ); glVertex3f(-bladeWidth,2.70f,frontZ); glVertex3f(-bladeWidth,2.70f,backZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_3) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.0f,3.45f,tipZ, bladeWidth,2.70f,backZ, bladeWidth,2.70f,frontZ);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_4 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.0f,3.45f,tipZ); glVertex3f(bladeWidth,2.70f,backZ); glVertex3f(bladeWidth,2.70f,frontZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_4) glEnable(GL_LIGHTING);
 
 		// Side edges
 	swordFaceNormal(-bladeWidth,2.70f,frontZ, -bladeWidth,-1.00f,frontZ, -bladeWidth,-1.00f,backZ);
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_5 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	glVertex3f(-bladeWidth,2.70f,frontZ); glVertex3f(-bladeWidth,-1.00f,frontZ);
 	glVertex3f(-bladeWidth,-1.00f,backZ); glVertex3f(-bladeWidth,2.70f,backZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_5) glEnable(GL_LIGHTING);
 	swordFaceNormal(bladeWidth,2.70f,frontZ, bladeWidth,2.70f,backZ, bladeWidth,-1.00f,backZ);
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_6 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	glVertex3f(bladeWidth,2.70f,frontZ); glVertex3f(bladeWidth,2.70f,backZ);
 	glVertex3f(bladeWidth,-1.00f,backZ); glVertex3f(bladeWidth,-1.00f,frontZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_6) glEnable(GL_LIGHTING);
 
 		// Bottom edge
 	swordFaceNormal(-bladeWidth,-1.00f,frontZ, 0.0f,-1.00f,frontRidgeZ, 0.0f,-1.00f,backRidgeZ);
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_7 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	glVertex3f(-bladeWidth,-1.00f,frontZ); glVertex3f(0.0f,-1.00f,frontRidgeZ);
 	glVertex3f(0.0f,-1.00f,backRidgeZ); glVertex3f(-bladeWidth,-1.00f,backZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_7) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.0f,-1.00f,frontRidgeZ, bladeWidth,-1.00f,frontZ, bladeWidth,-1.00f,backZ);
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_8 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	glVertex3f(0.0f,-1.00f,frontRidgeZ); glVertex3f(bladeWidth,-1.00f,frontZ);
 	glVertex3f(bladeWidth,-1.00f,backZ); glVertex3f(0.0f,-1.00f,backRidgeZ);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_8) glEnable(GL_LIGHTING);
 }
 
 void drawGuard(){
 	setSwordColor(0.50f, 0.52f, 0.56f);
 	// Center guard.
 	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,0.09f, 0.18f,-1.22f,0.09f);
-	beginSurface(GL_QUADS);
+	const GLboolean surfaceLightingEnabled_9 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_QUADS);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,0.09f);
 	glVertex3f(0.18f,-1.22f,0.09f); glVertex3f(-0.18f,-1.22f,0.09f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_9) glEnable(GL_LIGHTING);
 
 	// Left upper wing.
 	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.35f,-1.0f,0.07f, -0.35f,-1.08f,0.08f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_10 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.35f,-1.0f,0.07f); glVertex3f(-0.35f,-1.08f,0.08f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_10) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.35f,-1.0f,0.07f, -0.50f,-0.92f,0.05f, -0.35f,-1.08f,0.08f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_11 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.07f); glVertex3f(-0.50f,-0.92f,0.05f); glVertex3f(-0.35f,-1.08f,0.08f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_11) glEnable(GL_LIGHTING);
 
 	// Left lower wing.
 	swordFaceNormal(-0.35f,-1.08f,0.08f, -0.50f,-0.92f,0.05f, -0.50f,-1.05f,0.05f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_12 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.50f,-0.92f,0.05f); glVertex3f(-0.50f,-1.05f,0.05f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_12) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.35f,-1.08f,0.08f, -0.50f,-1.05f,0.05f, -0.32f,-1.22f,0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_13 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.50f,-1.05f,0.05f); glVertex3f(-0.32f,-1.22f,0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_13) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.35f,-1.08f,0.08f, -0.32f,-1.22f,0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_14 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.32f,-1.22f,0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_14) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.32f,-1.22f,0.06f, -0.18f,-1.22f,0.07f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_15 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,0.07f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_15) glEnable(GL_LIGHTING);
 
 	// Right upper wing.
 	swordFaceNormal(0.18f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.35f,-1.0f,0.07f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_16 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.35f,-1.0f,0.07f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_16) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.35f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.50f,-0.92f,0.05f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_17 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-0.92f,0.05f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_17) glEnable(GL_LIGHTING);
 
 	// Right lower wing.
 	swordFaceNormal(0.35f,-1.08f,0.08f, 0.50f,-0.92f,0.05f, 0.50f,-1.05f,0.05f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_18 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-0.92f,0.05f); glVertex3f(0.50f,-1.05f,0.05f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_18) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.35f,-1.08f,0.08f, 0.50f,-1.05f,0.05f, 0.32f,-1.22f,0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_19 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-1.05f,0.05f); glVertex3f(0.32f,-1.22f,0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_19) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.18f,-1.0f,0.07f, 0.32f,-1.22f,0.06f, 0.18f,-1.22f,0.07f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_20 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.18f,-1.22f,0.07f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_20) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.18f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.32f,-1.22f,0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_21 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.32f,-1.22f,0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_21) glEnable(GL_LIGHTING);
 }
 
 void drawHandleDecoration()
@@ -230,37 +399,61 @@ void drawHandleDecoration()
 
 	swordFaceNormal(-0.11f,vShapeTop1,0.065f, 0.0f,vShapeTop1 - vShapeHeight,0.075f, -0.11f,vShapeTop1 - vShapeHeight,0.065f);
 
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_22 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop1,0.065f); glVertex3f(0.0f,vShapeTop1 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop1 - vShapeHeight,0.065f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_22) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.11f,vShapeTop1,0.065f, 0.11f,vShapeTop1 - vShapeHeight,0.065f, 0.0f,vShapeTop1 - vShapeHeight,0.075f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_23 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop1,0.065f); glVertex3f(0.11f,vShapeTop1 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop1 - vShapeHeight,0.075f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_23) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.11f,vShapeTop2,0.065f, 0.0f,vShapeTop2 - vShapeHeight,0.075f, -0.11f,vShapeTop2 - vShapeHeight,0.065f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_24 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop2,0.065f); glVertex3f(0.0f,vShapeTop2 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop2 - vShapeHeight,0.065f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_24) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.11f,vShapeTop2,0.065f, 0.11f,vShapeTop2 - vShapeHeight,0.065f, 0.0f,vShapeTop2 - vShapeHeight,0.075f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_25 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop2,0.065f); glVertex3f(0.11f,vShapeTop2 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop2 - vShapeHeight,0.075f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_25) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.11f,vShapeTop3,0.065f, 0.0f,vShapeTop3 - vShapeHeight,0.075f, -0.11f,vShapeTop3 - vShapeHeight,0.065f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_26 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop3,0.065f); glVertex3f(0.0f,vShapeTop3 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop3 - vShapeHeight,0.065f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_26) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.11f,vShapeTop3,0.065f, 0.11f,vShapeTop3 - vShapeHeight,0.065f, 0.0f,vShapeTop3 - vShapeHeight,0.075f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_27 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop3,0.065f); glVertex3f(0.11f,vShapeTop3 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop3 - vShapeHeight,0.075f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_27) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.11f,vShapeTop4,0.065f, 0.0f,vShapeTop4 - vShapeHeight,0.075f, -0.11f,vShapeTop4 - vShapeHeight,0.065f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_28 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop4,0.065f); glVertex3f(0.0f,vShapeTop4 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop4 - vShapeHeight,0.065f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_28) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.11f,vShapeTop4,0.065f, 0.11f,vShapeTop4 - vShapeHeight,0.065f, 0.0f,vShapeTop4 - vShapeHeight,0.075f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_29 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop4,0.065f); glVertex3f(0.11f,vShapeTop4 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop4 - vShapeHeight,0.075f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_29) glEnable(GL_LIGHTING);
 }
 
 void drawGuardSides(){
@@ -268,143 +461,215 @@ void drawGuardSides(){
 
 	// Left wing sides
 	swordFaceNormal(-0.35f,-1.0f,0.06f, -0.50f,-0.92f,0.06f, -0.50f,-0.92f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_30 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.06f); glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_30) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.35f,-1.0f,0.06f, -0.50f,-0.92f,-0.06f, -0.35f,-1.0f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_31 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f); glVertex3f(-0.35f,-1.0f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_31) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.50f,-0.92f,0.06f, -0.50f,-1.05f,0.06f, -0.50f,-1.05f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_32 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_32) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.50f,-0.92f,0.06f, -0.50f,-1.05f,-0.06f, -0.50f,-0.92f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_33 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_33) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.50f,-1.05f,0.06f, -0.32f,-1.22f,0.06f, -0.32f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_34 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.32f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_34) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.50f,-1.05f,0.06f, -0.32f,-1.22f,-0.06f, -0.50f,-1.05f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_35 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.32f,-1.22f,-0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_35) glEnable(GL_LIGHTING);
 
 	// Right wing sides
 	swordFaceNormal(0.35f,-1.0f,0.06f, 0.50f,-0.92f,0.06f, 0.50f,-0.92f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_36 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.06f); glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_36) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.35f,-1.0f,0.06f, 0.50f,-0.92f,-0.06f, 0.35f,-1.0f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_37 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f); glVertex3f(0.35f,-1.0f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_37) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.50f,-0.92f,0.06f, 0.50f,-1.05f,0.06f, 0.50f,-1.05f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_38 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_38) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.50f,-0.92f,0.06f, 0.50f,-1.05f,-0.06f, 0.50f,-0.92f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_39 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_39) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.50f,-1.05f,0.06f, 0.32f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_40 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_40) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.50f,-1.05f,0.06f, 0.32f,-1.22f,-0.06f, 0.50f,-1.05f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_41 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_41) glEnable(GL_LIGHTING);
 
 	// Guard center sides
 	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,0.09f, 0.18f,-1.0f,-0.09f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_42 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,-0.09f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_42) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,-0.09f, -0.18f,-1.0f,-0.09f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_43 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,-0.09f); glVertex3f(-0.18f,-1.0f,-0.09f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_43) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.18f,-1.22f,-0.09f, 0.18f,-1.22f,-0.09f, 0.18f,-1.22f,0.09f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_44 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,0.09f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_44) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.18f,-1.22f,-0.09f, 0.18f,-1.22f,0.09f, -0.18f,-1.22f,0.09f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_45 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,0.09f); glVertex3f(-0.18f,-1.22f,0.09f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_45) glEnable(GL_LIGHTING);
 
 	// Left wing bottomtom
 	swordFaceNormal(-0.32f,-1.22f,0.06f, -0.18f,-1.22f,0.06f, -0.18f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_46 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_46) glEnable(GL_LIGHTING);
 	swordFaceNormal(-0.32f,-1.22f,0.06f, -0.18f,-1.22f,-0.06f, -0.32f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_47 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,-0.06f); glVertex3f(-0.32f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_47) glEnable(GL_LIGHTING);
 
 	// Right wing bottomtom
 	swordFaceNormal(0.18f,-1.22f,0.06f, 0.32f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_48 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_48) glEnable(GL_LIGHTING);
 	swordFaceNormal(0.18f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f, 0.18f,-1.22f,-0.06f);
-	beginSurface(GL_TRIANGLES);
+	const GLboolean surfaceLightingEnabled_49 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f); glVertex3f(0.18f,-1.22f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_49) glEnable(GL_LIGHTING);
 
 	// Edge lines
 	glLineWidth(1.8f);
-	beginSurface(GL_LINES);
+	const GLboolean surfaceLightingEnabled_50 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	endSurface();
-	beginSurface(GL_LINES);
+	glEnd();
+	if (surfaceLightingEnabled_50) glEnable(GL_LIGHTING);
+	const GLboolean surfaceLightingEnabled_51 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	endSurface();
-	beginSurface(GL_LINES);
+	glEnd();
+	if (surfaceLightingEnabled_51) glEnable(GL_LIGHTING);
+	const GLboolean surfaceLightingEnabled_52 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	endSurface();
-	beginSurface(GL_LINES);
+	glEnd();
+	if (surfaceLightingEnabled_52) glEnable(GL_LIGHTING);
+	const GLboolean surfaceLightingEnabled_53 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_53) glEnable(GL_LIGHTING);
 }
 
 void drawHandle(){
 	GLUquadricObj* q = gluNewQuadric();
 	// Handle core
-	pushModel();
+	glPushMatrix();
 		glTranslatef(0.0f, -1.22f, 0.0f);
-		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
 		setSwordColor(0.24f, 0.24f, 0.26f);
 		applyQuadricLight();
 		gluCylinder(q, 0.08, 0.075, 0.90, 32, 1);
-	popModel();
+	glPopMatrix();
 
 	// Pommel collar
-	pushModel();
+	glPushMatrix();
 		glTranslatef(0.0f, -2.12f, 0.0f);
-		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
 		setSwordColor(0.50f, 0.54f, 0.60f);
 		applyQuadricLight();
 		gluCylinder(q, 0.075, 0.12, 0.08, 32, 1);
-	popModel();
+	glPopMatrix();
 
 	// Pommel
-	pushModel();
+	glPushMatrix();
 		setSwordColor(0.55f, 0.58f, 0.65f);
 		glTranslatef(0.0f, -2.36f, 0.0f);
-		scaleModel(1.0f, 1.0f, 0.75f);
+		glScalef(1.0f, 1.0f, 0.75f);
         applyQuadricLight();
         gluSphere(q, 0.20, 32, 24);
-	popModel();
+	glPopMatrix();
 
 	// bottom ring
-	pushModel();
+	glPushMatrix();
 		glTranslatef(0.0f, -2.52f, 0.0f);
-		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
 		setSwordColor(0.35f, 0.38f, 0.44f);
 		applyQuadricLight();
 		gluCylinder(q, 0.08, 0.05, 0.08, 32, 1);
@@ -416,29 +681,34 @@ void drawHandle(){
 
 
 
-	popModel();
+	glPopMatrix();
 	gluDeleteQuadric(q);
 }
 
 void drawSwordOutline()
 {
 	GLUquadricObj* circleLine = gluNewQuadric();
-	pushModel();
+	glPushMatrix();
 	glTranslatef(0.0f, -0.05f, 0.0f);
-	scaleModel(0.24f, 0.24f, 0.24f);
+	glScalef(0.24f, 0.24f, 0.24f);
 	surfaceColor(0.08f, 0.08f, 0.08f);
 	glLineWidth(1.2f);
 
-	beginSurface(GL_LINE_STRIP);
+	const GLboolean surfaceLightingEnabled_54 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINE_STRIP);
 	glVertex3f(0.0f, 3.45f, 0.0f);
 	glVertex3f(0.35f, 2.70f, 0.06f);
 	glVertex3f(0.35f, -1.0f, 0.06f);
 	glVertex3f(-0.35f, -1.0f, 0.06f);
 	glVertex3f(-0.35f, 2.70f, 0.06f);
 	glVertex3f(0.0f, 3.45f, 0.0f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_54) glEnable(GL_LIGHTING);
 
-	beginSurface(GL_LINE_STRIP);
+	const GLboolean surfaceLightingEnabled_55 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINE_STRIP);
 	glVertex3f(-0.18f, -1.0f, 0.10f);
 	glVertex3f(-0.50f, -0.92f, 0.06f);
 	glVertex3f(-0.50f, -1.05f, 0.06f);
@@ -448,90 +718,71 @@ void drawSwordOutline()
 	glVertex3f(0.50f, -0.92f, 0.06f);
 	glVertex3f(0.18f, -1.0f, 0.10f);
 	glVertex3f(-0.18f, -1.0f, 0.10f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_55) glEnable(GL_LIGHTING);
 
-	beginSurface(GL_LINE_STRIP);
+	const GLboolean surfaceLightingEnabled_56 = glIsEnabled(GL_LIGHTING);
+	glDisable(GL_LIGHTING);
+	glBegin(GL_LINE_STRIP);
 	glVertex3f(-0.11f, -1.22f, 0.07f);
 	glVertex3f(-0.11f, -2.12f, 0.07f);
 	glVertex3f(0.11f, -2.12f, 0.07f);
 	glVertex3f(0.11f, -1.22f, 0.07f);
 	glVertex3f(-0.11f, -1.22f, 0.07f);
-	endSurface();
+	glEnd();
+	if (surfaceLightingEnabled_56) glEnable(GL_LIGHTING);
 
-	pushModel();
+	glPushMatrix();
 	glTranslatef(0.0f, -2.52f, 0.0f);
-	rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+	glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
 	gluQuadricDrawStyle(circleLine, GLU_LINE);
 	applyQuadricLight();
 	gluCylinder(circleLine, 0.08f, 0.05f, 0.08f, 24, 1);
 	applyQuadricLight();
 	gluDisk(circleLine, 0.0f, 0.05f, 24, 1);
-	popModel();
-	popModel();
+	glPopMatrix();
+	glPopMatrix();
 	gluDeleteQuadric(circleLine);
 }
 
 void drawSword(bool useBladeTexture)
 {
 	const float guardZScale = 0.16f / 0.09f;
-	pushModel();
+	glPushMatrix();
 		glTranslatef(0.0f, -0.05f, 0.0f);
-		scaleModel(0.24f, 0.24f, 0.24f);
+		glScalef(0.24f, 0.24f, 0.24f);
 
 		// Front side.
 		drawBlade(useBladeTexture);
-		pushModel();
-			scaleModel(1.0f, 1.0f, guardZScale);
+		glPushMatrix();
+			glScalef(1.0f, 1.0f, guardZScale);
 			drawGuard();
-		popModel();
+		glPopMatrix();
 		drawHandleDecoration();
 		
 		// Back
-		pushModel();
-			rotateModel(180.0f, 0.0f, 1.0f, 0.0f);
+		glPushMatrix();
+			glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
 			drawBlade(useBladeTexture);
-			pushModel();
-				scaleModel(1.0f, 1.0f, guardZScale);
+			glPushMatrix();
+				glScalef(1.0f, 1.0f, guardZScale);
 				drawGuard();
-			popModel();
+			glPopMatrix();
 			drawHandleDecoration();
 			
-		popModel();
+		glPopMatrix();
 
 		drawBladeSides();
-		pushModel();
-			scaleModel(1.0f, 1.0f, guardZScale);
+		glPushMatrix();
+			glScalef(1.0f, 1.0f, guardZScale);
 			drawGuardSides();
-		popModel();
+		glPopMatrix();
 		drawHandle();
-	popModel();
-	if (!orbitingSword) drawSwordOutline();
+	glPopMatrix();
+	if (!swordsOrbit) drawSwordOutline();
 }
 
 
-    // Skin
-    const float skinR = 0.96f, skinG = 0.86f, skinB = 0.74f;
-
-    // Hair
-    const float hairBaseR  = 0.52f, hairBaseG  = 0.32f, hairBaseB  = 0.18f;
-
-    // Ear inside
-    const float earInnerR = 0.94f, earInnerG = 0.82f, earInnerB = 0.70f;
-    // Ear outside
-    const float earOuterR = 0.52f, earOuterG = 0.32f, earOuterB = 0.18f;
-
-    // Hair band
-    const float bandR = 0.15f, bandG = 0.55f, bandB = 0.55f;
-
-    // Face colors
-    const float eyeScleraR = 1.00f, eyeScleraG = 1.00f, eyeScleraB = 1.00f;
-    const float eyeIrisR   = 0.46f, eyeIrisG   = 0.24f, eyeIrisB   = 0.10f;
-    const float eyePupilR  = 0.08f, eyePupilG  = 0.04f, eyePupilB  = 0.04f;
-    const float eyeLashR   = 0.12f, eyeLashG   = 0.08f, eyeLashB   = 0.06f;
-    const float browR      = 0.34f, browG      = 0.18f, browB      = 0.08f;
-    const float noseR      = 0.20f, noseG      = 0.10f, noseB      = 0.08f;
-    const float mouthR     = 0.35f, mouthG     = 0.12f, mouthB     = 0.10f;
-    const float whiskerR   = 0.60f, whiskerG   = 0.38f, whiskerB   = 0.22f;
 
     void drawTri(float x1, float y1, float z1,
                  float x2, float y2, float z2,
@@ -539,11 +790,14 @@ void drawSword(bool useBladeTexture)
                  float r, float g, float b)
     {
         colorFace(x1, y1, z1, x2, y2, z2, x3, y3, z3, r, g, b);
-        beginSurface(GL_TRIANGLES);
+        const GLboolean surfaceLightingEnabled_57 = glIsEnabled(GL_LIGHTING);
+        glDisable(GL_LIGHTING);
+        glBegin(GL_TRIANGLES);
             glVertex3f(x1, y1, z1);
             glVertex3f(x2, y2, z2);
             glVertex3f(x3, y3, z3);
-        endSurface();
+        glEnd();
+        if (surfaceLightingEnabled_57) glEnable(GL_LIGHTING);
     }
 
     // Hair lock
@@ -563,53 +817,53 @@ void drawSword(bool useBladeTexture)
     void drawHairBase(GLUquadricObj* quadric)
     {
         // Hair
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.20f, -0.02f);
-            scaleModel(0.44f, 0.48f, 0.44f);
+            glScalef(0.44f, 0.48f, 0.44f);
             surfaceColor(hairBaseR, hairBaseG, hairBaseB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 20, 16);
-        popModel();
+        glPopMatrix();
 
     }
 
     void drawWatertightHeadBase(GLUquadricObj* quadric)
     {
         // Face
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.14f, 0.08f);
-            scaleModel(0.40f, 0.44f, 0.40f);
+            glScalef(0.40f, 0.44f, 0.40f);
             surfaceColor(skinR, skinG, skinB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 24, 18);
-        popModel();
+        glPopMatrix();
 
         // Chin
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.02f, 0.16f);
-            rotateModel(98.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(98.0f, 1.0f, 0.0f, 0.0f);
             surfaceColor(skinR, skinG, skinB);
             applyQuadricLight();
             gluCylinder(quadric, 0.26, 0.08, 0.22, 20, 4);
-        popModel();
+        glPopMatrix();
 
         // Chin tip
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, -0.19f, 0.19f);
-            scaleModel(0.09f, 0.07f, 0.09f);
+            glScalef(0.09f, 0.07f, 0.09f);
             surfaceColor(skinR * 0.98f, skinG * 0.98f, skinB * 0.98f);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        popModel();
+        glPopMatrix();
 
         // Neck
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, -0.05f, 0.02f);
-            rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
             surfaceColor(skinR, skinG, skinB);
             applyQuadricLight();
             gluCylinder(quadric, 0.18, 0.20, 0.26, 18, 2);
-        popModel();
+        glPopMatrix();
     }
 
     // Ear
@@ -643,52 +897,52 @@ void drawSword(bool useBladeTexture)
     void drawTopknotAndPonytail(GLUquadricObj* quadric)
     {
         // Band
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.60f, -0.06f);
-            rotateModel(-70.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(-70.0f, 1.0f, 0.0f, 0.0f);
             surfaceColor(bandR, bandG, bandB);
             applyQuadricLight();
             gluCylinder(quadric, 0.16, 0.16, 0.10, 16, 2);
             applyQuadricLight();
             gluDisk(quadric, 0.10, 0.16, 16, 2);
-        popModel();
+        glPopMatrix();
 
         // Bun
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.68f, -0.08f);
-            scaleModel(0.18f, 0.18f, 0.18f);
+            glScalef(0.18f, 0.18f, 0.18f);
             surfaceColor(hairBaseR, hairBaseG, hairBaseB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 12, 10);
-        popModel();
+        glPopMatrix();
 
         // Ponytail
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.62f, -0.14f);
-            rotateModel(40.0f, 1.0f, 0.0f, 0.0f);
-            scaleModel(0.14f, 0.22f, 0.12f);
+            glRotatef(40.0f, 1.0f, 0.0f, 0.0f);
+            glScalef(0.14f, 0.22f, 0.12f);
             surfaceColor(hairBaseR, hairBaseG, hairBaseB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 10, 8);
-        popModel();
+        glPopMatrix();
 
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.38f, -0.28f);
-            rotateModel(25.0f, 1.0f, 0.0f, 0.0f);
-            scaleModel(0.13f, 0.28f, 0.11f);
+            glRotatef(25.0f, 1.0f, 0.0f, 0.0f);
+            glScalef(0.13f, 0.28f, 0.11f);
             surfaceColor(hairBaseR, hairBaseG, hairBaseB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 10, 8);
-        popModel();
+        glPopMatrix();
 
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.08f, -0.34f);
-            rotateModel(10.0f, 1.0f, 0.0f, 0.0f);
-            scaleModel(0.09f, 0.20f, 0.08f);
+            glRotatef(10.0f, 1.0f, 0.0f, 0.0f);
+            glScalef(0.09f, 0.20f, 0.08f);
             surfaceColor(hairBaseR * 0.9f, hairBaseG * 0.9f, hairBaseB * 0.9f);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 8, 6);
-        popModel();
+        glPopMatrix();
     }
 
     // Front hair
@@ -916,42 +1170,18 @@ void drawHead()
         return;
     }
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(0.0f, -0.25f, 0.0f);
-        scaleModel(0.55f, 0.55f, 0.55f);
+        glScalef(0.55f, 0.55f, 0.55f);
 
         renderHeadGeometry(quadric);
 
-    popModel();
+    glPopMatrix();
 
     gluDeleteQuadric(quadric);
 }
 
 
-    // Color Palette based on Gemini_Generated_Image.jpeg
-    // Skin (Neck & Upper Chest)
-    const float bodySkinR          = 0.96f, bodySkinG          = 0.86f, bodySkinB          = 0.74f;
-
-    // Inner White Shirt & Pleated Under-Robe
-    const float innerWhiteR    = 0.94f, innerWhiteG    = 0.95f, innerWhiteB    = 0.97f;
-
-    // Teal Outer Vest & Robe Flaps
-    const float robeTealR      = 0.18f, robeTealG      = 0.54f, robeTealB      = 0.52f;
-
-    // Red Collar Sash / Trim
-    const float redTrimR       = 0.78f, redTrimG       = 0.20f, redTrimB       = 0.18f;
-
-    // Leather Belt & Gold Buckle
-    const float leatherR       = 0.36f, leatherG       = 0.20f, leatherB       = 0.12f;
-    const float goldR          = 0.88f, goldG          = 0.72f, goldB          = 0.28f;
-
-    // Tabard Hanging Sash
-    const float tabardTealR    = 0.14f, tabardTealG    = 0.48f, tabardTealB    = 0.46f;
-    const float tabardBorderR  = 0.78f, tabardBorderG  = 0.22f, tabardBorderB  = 0.18f;
-
-    // Fox Tail
-    const float tailOrangeR    = 0.88f, tailOrangeG    = 0.46f, tailOrangeB    = 0.16f;
-    const float tailWhiteR     = 0.95f, tailWhiteG     = 0.92f, tailWhiteB     = 0.88f;
 
     // Split 1 Triangle into 3 Triangles with a raised/depressed 3D apex
     // (center point has custom offset dx, dy, dz to create convex/concave relief)
@@ -1553,7 +1783,9 @@ void drawHead()
 
         // --- D. SKIRT BOTTOM SEAL (Completely seals underneath the skirt - NO HOLES) ---
         surfaceNormal(0, -1, 0);
-        beginSurface(GL_TRIANGLE_FAN);
+        const GLboolean surfaceLightingEnabled_58 = glIsEnabled(GL_LIGHTING);
+        glDisable(GL_LIGHTING);
+        glBegin(GL_TRIANGLE_FAN);
             surfaceColor(innerWhiteR * 0.85f, innerWhiteG * 0.85f, innerWhiteB * 0.85f);
             glVertex3f(0.00f, -0.70f, 0.00f);
             glVertex3f( 0.22f, -0.70f,  0.22f);
@@ -1567,7 +1799,8 @@ void drawHead()
             glVertex3f( 0.34f, -0.70f, -0.10f);
             glVertex3f( 0.42f, -0.70f,  0.10f);
             glVertex3f( 0.22f, -0.70f,  0.22f);
-        endSurface();
+        glEnd();
+        if (surfaceLightingEnabled_58) glEnable(GL_LIGHTING);
     }
 
     // ==============================================================
@@ -1582,9 +1815,9 @@ void drawHead()
 
         // Attach the top edge under the belt, then tilt the lower end forward.
         // This keeps the tabard visible without making it float in front of the body.
-        pushModel();
+        glPushMatrix();
         glTranslatef(0.0f, topY, rootZ);
-        rotateModel(-18.0f, 1.0f, 0.0f, 0.0f);
+        glRotatef(-18.0f, 1.0f, 0.0f, 0.0f);
         glTranslatef(0.0f, -topY, -rootZ);
 
         // Red outer border: 4-tri beveled pyramid quad
@@ -1624,7 +1857,7 @@ void drawHead()
             drawTriRelief3( 0.00f, segBot, z + 0.008f,  0.08f, segMid, z + 0.006f,  0.00f, segMid, z + 0.010f, 0.0f, 0.0f, 0.005f, goldR * 0.9f, goldG * 0.9f, goldB * 0.9f);
         }
 
-        popModel();
+        glPopMatrix();
     }
 
     // ==============================================================
@@ -1632,66 +1865,77 @@ void drawHead()
     // ==============================================================
     void drawFoxTail(GLUquadricObj* quadric)
     {
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, -0.10f, -0.22f);
-            rotateModel(30.0f * sinf(getAnimationTime() * 2.4f), 0.0f, 1.0f, 0.0f);
+            glRotatef(30.0f * sinf(getAnimationTime() * 2.4f), 0.0f, 1.0f, 0.0f);
             glTranslatef(0.0f, 0.10f, 0.22f);
 
         // Root section: Back coat is at z ~ -0.165, root is placed cleanly at z = -0.22, y = -0.10
         // Angled back-downwards away from the body
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, -0.10f, -0.22f);
-            rotateModel(50.0f, 1.0f, 0.0f, 0.0f);
-            scaleModel(0.12f, 0.12f, 0.16f);
+            glRotatef(50.0f, 1.0f, 0.0f, 0.0f);
+            glScalef(0.12f, 0.12f, 0.16f);
             surfaceColor(tailOrangeR, tailOrangeG, tailOrangeB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        popModel();
+        glPopMatrix();
 
         // Thick mid-body of the tail: Extends to z = -0.44, y = -0.26
         // completely outside and behind the skirt hem (skirt back is at z = -0.18)
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.08f, -0.26f, -0.44f);
-            rotateModel(35.0f, 1.0f, 0.0f, 0.0f);
-            rotateModel(15.0f, 0.0f, 1.0f, 0.0f);
-            scaleModel(0.18f, 0.22f, 0.32f);
+            glRotatef(35.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(15.0f, 0.0f, 1.0f, 0.0f);
+            glScalef(0.18f, 0.22f, 0.32f);
             surfaceColor(tailOrangeR, tailOrangeG, tailOrangeB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 16, 12);
-        popModel();
+        glPopMatrix();
 
         // Fluffy transition segment: Sweeping back to z = -0.70
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.16f, -0.22f, -0.70f);
-            rotateModel(15.0f, 1.0f, 0.0f, 0.0f);
-            rotateModel(25.0f, 0.0f, 1.0f, 0.0f);
-            scaleModel(0.17f, 0.20f, 0.28f);
+            glRotatef(15.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(25.0f, 0.0f, 1.0f, 0.0f);
+            glScalef(0.17f, 0.20f, 0.28f);
             surfaceColor(tailOrangeR * 1.05f, tailOrangeG * 1.05f, tailOrangeB * 1.05f);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 16, 12);
-        popModel();
+        glPopMatrix();
 
         // Tail Tip: White fur tip curling up at z = -0.92
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.24f, -0.06f, -0.92f);
-            rotateModel(-15.0f, 1.0f, 0.0f, 0.0f);
-            rotateModel(35.0f, 0.0f, 1.0f, 0.0f);
-            scaleModel(0.13f, 0.15f, 0.24f);
+            glRotatef(-15.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(35.0f, 0.0f, 1.0f, 0.0f);
+            glScalef(0.13f, 0.15f, 0.24f);
             surfaceColor(tailWhiteR, tailWhiteG, tailWhiteB);
             applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        popModel();
-        popModel();
+        glPopMatrix();
+        glPopMatrix();
     }
 
     // Render entire body geometry
     void renderBodyGeometry(GLUquadricObj* quadric)
     {
         drawWatertightNeck();
-        drawWatertightTorso();
+        if (beginClothTexture(outfitTexture())) {
+            drawWatertightTorso();
+            endClothTexture();
+        } else {
+            drawWatertightTorso();
+        }
         drawWatertightBelt();
-        drawWatertightRobeSkirt();
-        drawFrontTabard();
+        if (beginClothTexture(outfitTexture())) {
+            drawWatertightRobeSkirt();
+            drawFrontTabard();
+            endClothTexture();
+        } else {
+            drawWatertightRobeSkirt();
+            drawFrontTabard();
+        }
         drawFoxTail(quadric);
     }
 void drawBody()
@@ -1701,13 +1945,13 @@ void drawBody()
         return;
     }
 
-    pushModel();
+    glPushMatrix();
         // Body size
         glTranslatef(0.0f, 0.05f, 0.0f);
-        scaleModel(0.72f, 0.65f, 0.78f);
+        glScalef(0.72f, 0.65f, 0.78f);
 
         renderBodyGeometry(quadric);
-    popModel();
+    glPopMatrix();
 
     gluDeleteQuadric(quadric);
 
@@ -1715,13 +1959,13 @@ void drawBody()
 
 void drawRock(GLUquadricObj* quadric, float wristX, float wristY, float wristZ, float side)
 {
-    pushModel();
+    glPushMatrix();
         glTranslatef(wristX + side * 0.018f, wristY - 0.010f, wristZ + 0.010f);
-        scaleModel(0.085f, 0.075f, 0.070f);
+        glScalef(0.085f, 0.075f, 0.070f);
         surfaceColor(0.96f, 0.86f, 0.74f);
         applyQuadricLight();
         gluSphere(quadric, 1.0, 12, 8);
-    popModel();
+    glPopMatrix();
 }
 
 // Arm
@@ -1731,83 +1975,88 @@ static void drawArm(GLUquadricObj* quadric,
                     float wristX, float wristY, float wristZ,
                     float side, const SwordArmPose& pose, bool drawHeldSword, bool drawHeldSpear)
 {
-    pushModel();
+    const bool clothTextureActive = beginClothTexture(limbTexture(), false);
+    gluQuadricTexture(quadric, GL_TRUE);
+
+    glPushMatrix();
         glTranslatef(shoulderX - side * 0.020f, shoulderY, shoulderZ);
         surfaceColor(0.24f, 0.62f, 0.60f);
         applyQuadricLight();
         gluSphere(quadric, 0.105, 12, 8);
-    popModel();
+    glPopMatrix();
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(shoulderX, shoulderY, shoulderZ);
-        rotateModel(-getJumpPose().armSwing, 1, 0, 0);
-        rotateModel(side * getJumpPose().armSpread, 0, 0, 1);
-        rotateModel(pose.shoulderSweep, 0.0f, 1.0f, 0.0f);
-        rotateModel(pose.shoulderTurn + getBowArmTurn(), 0.0f, 0.0f, 1.0f);
+        glRotatef(-getJumpPose().armSwingAngle, 1, 0, 0);
+        glRotatef(side * getJumpPose().armSpreadAngle, 0, 0, 1);
+        glRotatef(pose.shoulderSweepAngle, 0.0f, 1.0f, 0.0f);
+        glRotatef(pose.shoulderTurnAngle + getBowArmTurn(), 0.0f, 0.0f, 1.0f);
         if (drawHeldSword) {
-            rotateModel(-16.0f * getSwordBlockAmount(), 1.0f, 0.0f, 0.0f);
+            glRotatef(-16.0f * getSwordBlockAmount(), 1.0f, 0.0f, 0.0f);
         }
         glTranslatef(-shoulderX, -shoulderY, -shoulderZ);
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(shoulderX, shoulderY, shoulderZ);
-        rotateModel(75.5f, 0.35f, side * 0.14f, 0.0f);
+        glRotatef(75.5f, 0.35f, side * 0.14f, 0.0f);
         surfaceColor(0.18f, 0.54f, 0.52f);
         applyQuadricLight();
         gluCylinder(quadric, 0.105, 0.11, 0.39, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.39f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.11, 12, 1);
-    popModel();
+    glPopMatrix();
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(elbowX, elbowY, elbowZ);
         surfaceColor(0.24f, 0.62f, 0.60f);
         applyQuadricLight();
         gluSphere(quadric, 0.115, 12, 8);
-    popModel();
+    glPopMatrix();
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(elbowX, elbowY, elbowZ);
-        rotateModel(pose.elbowTurn + getBowElbowTurn(), 1.0f, 0.0f, 0.0f);
+        glRotatef(pose.elbowTurnAngle + getBowElbowTurn(), 1.0f, 0.0f, 0.0f);
         glTranslatef(-elbowX, -elbowY, -elbowZ);
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(elbowX, elbowY, elbowZ);
-        rotateModel(21.4f, 0.17f, -side * 0.06f, 0.0f);
+        glRotatef(21.4f, 0.17f, -side * 0.06f, 0.0f);
         surfaceColor(0.12f, 0.40f, 0.38f);
         applyQuadricLight();
         gluCylinder(quadric, 0.105, 0.08, 0.494, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.494f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.08, 12, 1);
-    popModel();
+    glPopMatrix();
 
+    if (clothTextureActive) endClothTexture();
+    gluQuadricTexture(quadric, GL_FALSE);
     drawRock(quadric, wristX, wristY, wristZ, side);
     if (drawHeldSword || drawHeldSpear) {
         // Keep the grip in the same shoulder and elbow transforms as the hand.
-        pushModel();
+        glPushMatrix();
             glTranslatef(wristX + side * 0.018f, wristY - 0.030f, wristZ + 0.010f);
-            rotateModel(20.0f, 1.0f, 0.0f, 0.0f);
+            glRotatef(20.0f, 1.0f, 0.0f, 0.0f);
             if (drawHeldSpear) {
-                rotateModel(getSpearThrustAngle(), 1.0f, 0.0f, 0.0f);
-                rotateModel(-90.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
-                rotateModel(side * 90.0f, 0.0f, 1.0f, 0.0f);
+                glRotatef(getSpearThrustAngle(), 1.0f, 0.0f, 0.0f);
+                glRotatef(-45.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
+                glRotatef(side * 90.0f, 0.0f, 1.0f, 0.0f);
             } else {
-                rotateModel(-85.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
-                rotateModel(side * 90.0f + 90.0f * getSwordBlockAmount(), 0.0f, 1.0f, 0.0f);
+                glRotatef(-85.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
+                glRotatef(side * 90.0f + 90.0f * getSwordBlockAmount(), 0.0f, 1.0f, 0.0f);
             }
             glTranslatef(0.0f, 0.361f, 0.0f);
-            scaleModel(0.80f, 0.80f, 0.80f);
+            glScalef(0.80f, 0.80f, 0.80f);
             if (drawHeldSpear) {
                 drawSpear();
             } else {
                 drawSword(true);
             }
-        popModel();
+        glPopMatrix();
     }
-    popModel();
-    popModel();
+    glPopMatrix();
+    glPopMatrix();
 }
 
 static void drawLeftArm(GLUquadricObj* quadric, bool drawHeldSword, bool drawHeldSpear)
@@ -1821,13 +2070,7 @@ static void drawLeftArm(GLUquadricObj* quadric, bool drawHeldSword, bool drawHel
 
 static void drawRightArm(GLUquadricObj* quadric)
 {
-    const float idleSweep = 14.0f * sinf(getAnimationTime() * 1.8f);
-    const float blockAmount = holdSpear ? getSwordBlockAmount() : 0.0f;
-    const SwordArmPose pose = {
-        rightArmTurn - 28.0f * blockAmount + getBowArmTurn(),
-        idleSweep * (1.0f - blockAmount),
-        rightLowerArmTurn + 35.0f * blockAmount + getBowElbowTurn()
-    };
+    const SwordArmPose pose = getOtherArmPose();
     drawArm(quadric,
              0.38f, 0.45f, 0.00f,
              0.52f, 0.10f, 0.10f,
@@ -1845,50 +2088,44 @@ static void drawArmsWithEquipment(bool drawHeldSword, bool drawHeldSpear)
     gluDeleteQuadric(quadric);
 }
 
-void drawArms()
-{
-    drawArmsWithEquipment(false, false);
-}
-
 void drawBoot(GLUquadricObj* quadric,
                      float ankleX, float ankleY, float ankleZ)
 {
     const float bootR = 0.20f, bootG = 0.29f, bootB = 0.30f;
-    const float bootDarkR = bootR, bootDarkG = bootG, bootDarkB = bootB;
     const float trimR = 0.42f, trimG = 0.52f, trimB = 0.53f;
 
     // Boot shaft
-    pushModel();
+    glPushMatrix();
         glTranslatef(ankleX, ankleY + 0.045f, ankleZ);
-        rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+        glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
         surfaceColor(bootR, bootG, bootB);
         applyQuadricLight();
         gluCylinder(quadric, 0.100, 0.115, 0.160, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.160f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.115, 12, 1);
-    popModel();
+    glPopMatrix();
 
     // Boot cuff
-    pushModel();
+    glPushMatrix();
         glTranslatef(ankleX, ankleY + 0.055f, ankleZ);
-        rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+        glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
         surfaceColor(trimR, trimG, trimB);
         applyQuadricLight();
         gluCylinder(quadric, 0.115, 0.115, 0.050, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.050f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.115, 12, 1);
-    popModel();
+    glPopMatrix();
 
     // Boot front
-    pushModel();
+    glPushMatrix();
         glTranslatef(ankleX, ankleY - 0.125f, ankleZ + 0.125f);
-        scaleModel(0.135f, 0.085f, 0.220f);
-        surfaceColor(bootDarkR, bootDarkG, bootDarkB);
+        glScalef(0.135f, 0.085f, 0.220f);
+        surfaceColor(bootR, bootG, bootB);
         applyQuadricLight();
         gluSphere(quadric, 1.0, 12, 8);
-    popModel();
+    glPopMatrix();
 }
 
 // Leg
@@ -1897,48 +2134,53 @@ void drawLeg(GLUquadricObj* quadric,
                     float kneeX, float kneeY, float kneeZ,
                     float ankleX, float ankleY, float ankleZ)
 {
-    pushModel();
+    const bool clothTextureActive = beginClothTexture(limbTexture(), false);
+    gluQuadricTexture(quadric, GL_TRUE);
+
+    glPushMatrix();
         glTranslatef(hipX, hipY, hipZ);
-        rotateModel(-getJumpPose().thigh, 1, 0, 0);
+        glRotatef(-getJumpPose().thighAngle, 1, 0, 0);
         glTranslatef(-hipX, -hipY, -hipZ);
-    pushModel();
+    glPushMatrix();
         glTranslatef(hipX, hipY, hipZ);
-        rotateModel(85.8f, 1.0f, 0.0f, 0.0f);
+        glRotatef(85.8f, 1.0f, 0.0f, 0.0f);
         surfaceColor(0.16f, 0.48f, 0.46f);
         applyQuadricLight();
         gluCylinder(quadric, 0.17, 0.13, 0.541, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.541f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.13, 12, 1);
-    popModel();
+    glPopMatrix();
 
-    pushModel();
+    glPushMatrix();
         glTranslatef(kneeX, kneeY, kneeZ);
         surfaceColor(0.22f, 0.58f, 0.56f);
         applyQuadricLight();
         gluSphere(quadric, 0.13, 12, 8);
-    popModel();
+    glPopMatrix();
 
     glTranslatef(kneeX, kneeY, kneeZ);
-    rotateModel(getJumpPose().knee, 1, 0, 0);
+    glRotatef(getJumpPose().kneeAngle, 1, 0, 0);
     glTranslatef(-kneeX, -kneeY, -kneeZ);
-    pushModel();
+    glPushMatrix();
         glTranslatef(kneeX, kneeY, kneeZ);
-        rotateModel(84.8f, 1.0f, 0.0f, 0.0f);
+        glRotatef(84.8f, 1.0f, 0.0f, 0.0f);
         surfaceColor(0.10f, 0.36f, 0.34f);
         applyQuadricLight();
         gluCylinder(quadric, 0.115, 0.085, 0.663, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.663f);
         applyQuadricLight();
         gluDisk(quadric, 0.0, 0.085, 12, 1);
-    popModel();
+    glPopMatrix();
 
     // 踝部抵消大腿和小腿的合成转角，保持鞋底水平。
+    if (clothTextureActive) endClothTexture();
+    gluQuadricTexture(quadric, GL_FALSE);
     glTranslatef(ankleX, ankleY, ankleZ);
-    rotateModel(getJumpPose().thigh - getJumpPose().knee, 1, 0, 0);
+    glRotatef(getJumpPose().thighAngle - getJumpPose().kneeAngle, 1, 0, 0);
     glTranslatef(-ankleX, -ankleY, -ankleZ);
     drawBoot(quadric, ankleX, ankleY, ankleZ);
-    popModel();
+    glPopMatrix();
 }
 
 void drawLeftLeg(GLUquadricObj* quadric)
@@ -1967,48 +2209,46 @@ void drawLegs()
     gluDeleteQuadric(quadric);
 }
 
-static const float characterScale = 0.75f;
-static const float bodyScaleX = 0.72f;
-static const float bodyScaleY = 0.65f;
-static const float bodyScaleZ = 0.76f;
 
 void drawCharacter()
 {
-    const float idleTime = getAnimationTime();
-    pushModel();
+    const float animationTime = getAnimationTime();
+    glPushMatrix();
         glTranslatef(0, getJumpHeight(), 0);
-        scaleModel(characterScale, characterScale, characterScale);
-        const JumpPose& jump = getJumpPose();
+        glScalef(characterScale, characterScale, characterScale);
+        const JumpingPose& jumpingPose = getJumpPose();
         // 用髋到膝、膝到踝的原始向量抵消屈膝产生的脚底位移。
-        const float rad = 0.01745329252f;
-        auto compensate = [](float y, float z, float angle) {
+        const float degreesToRadians = 0.01745329252f;
+        auto adjustLegPosition = [](float y, float z, float angle) {
             glTranslatef(0, bodyScaleY * (y*(1-cosf(angle)) + z*sinf(angle)),
                             bodyScaleZ * (z*(1-cosf(angle)) - y*sinf(angle)));
         };
-        compensate(-0.54f, 0.04f, -jump.thigh * rad);
-        compensate(-0.66f, 0.06f, (jump.knee - jump.thigh) * rad);
-        pushModel();
+        adjustLegPosition(-0.54f, 0.04f, -jumpingPose.thighAngle * degreesToRadians);
+        adjustLegPosition(-0.66f, 0.06f, (jumpingPose.kneeAngle - jumpingPose.thighAngle) * degreesToRadians);
+        glPushMatrix();
         const float hipY = -0.80f + bodyScaleY * 0.62f;
         glTranslatef(0, hipY, 0);
-        rotateModel(jump.lean + getBowLean(), 1, 0, 0);
+        glRotatef(jumpingPose.bodyLeanAngle + getBowLean(), 1, 0, 0);
         glTranslatef(0, -hipY, 0);
         drawBody();
-        drawArmsWithEquipment(holdSword, holdSpear);
+        drawArmsWithEquipment(isHoldingSword, isHoldingSpear);
 
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, 0.48f, 0.0f);
-            rotateModel(headLeftRight + 8.0f * sinf(idleTime * 1.7f), 0.0f, 1.0f, 0.0f);
-            rotateModel(headUpDown + getBowHeadTilt() + (isBowing() ? 0.0f : 5.0f * sinf(idleTime * 2.0f)), 1.0f, 0.0f, 0.0f);
+            glRotatef(headTurn + 8.0f * sinf(animationTime * 1.7f), 0.0f, 1.0f, 0.0f);
+            float idleHeadTilt = 0.0f;
+            if (!bowActive) idleHeadTilt = 5.0f * sinf(animationTime * 2.0f);
+            glRotatef(headTilt + getBowHeadTilt() + idleHeadTilt, 1.0f, 0.0f, 0.0f);
             glTranslatef(0.0f, 0.40f, 0.0f);
             drawHead();
-        popModel();
-        popModel();
+        glPopMatrix();
+        glPopMatrix();
 
-        pushModel();
+        glPushMatrix();
             glTranslatef(0.0f, -0.80f, 0.0f);
-            scaleModel(bodyScaleX, bodyScaleY, bodyScaleZ);
+            glScalef(bodyScaleX, bodyScaleY, bodyScaleZ);
             drawLegs();
-        popModel();
+        glPopMatrix();
 
-    popModel();
+    glPopMatrix();
 }

@@ -153,10 +153,10 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Textures\SpearMetal.bmp">
+    <Content Include="Textures\Spear\SpearMetal.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Textures\SpearWood.bmp">
+    <Content Include="Textures\Spear\SpearWood.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
@@ -220,18 +220,24 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Textures\SwordTexture1.bmp">
+    <Content Include="Textures\Sword\SwordTexture1.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Textures\SwordTexture2.bmp">
+    <Content Include="Textures\Sword\SwordTexture2.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Textures\SwordTexture3.bmp">
+    <Content Include="Textures\Sword\SwordTexture3.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="Textures\SwordTexture4.bmp">
+    <Content Include="Textures\Sword\SwordTexture4.bmp">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Textures\Clothes\Blue_Outfit.bmp"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="Textures\Clothes\Blue_ArmsLegs.bmp"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="Textures\Clothes\Red_Outfit.bmp"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="Textures\Clothes\Red_ArmsLegs.bmp"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -3,16 +3,8 @@
   "WorkspaceRootPath": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSpear.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\drawSpear.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
       "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\textureManager.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -27,42 +19,16 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "drawSpear.cpp",
-              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSpear.cpp",
-              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawSpear.cpp",
-              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawSpear.cpp",
-              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawSpear.cpp",
-              "ViewState": "AgIAAEgAAAAAAAAAAAAAABEAAAARAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-08T16:37:48.367Z",
-              "EditorCaption": "",
-              "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
               "Title": "animation.cpp",
               "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
               "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\animation.cpp",
               "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
               "RelativeToolTip": "GraphicsProgrammingAssignment\\animation.cpp",
-              "ViewState": "AgIAADAAAAAAAAAAAAAAAEwAAAAKAAAAAAAAAA==",
+              "ViewState": "AgIAACgAAAAAAAAAAAAgwEUAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-05T14:11:24.285Z",
+              "WhenOpened": "2026-12-09T14:39:45.585Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "textureManager.cpp",
-              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp",
-              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\textureManager.cpp",
-              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp",
-              "RelativeToolTip": "GraphicsProgrammingAssignment\\textureManager.cpp",
-              "ViewState": "AgIAAF0AAAAAAAAAAAAAAD8AAAA/AAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-01T06:29:11.671Z"
             }
           ]
         }

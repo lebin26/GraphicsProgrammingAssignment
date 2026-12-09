@@ -49,10 +49,10 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Textures\SpearMetal.bmp">
+    <Content Include="Textures\Spear\SpearMetal.bmp">
       <Filter>Resource Files</Filter>
     </Content>
-    <Content Include="Textures\SpearWood.bmp">
+    <Content Include="Textures\Spear\SpearWood.bmp">
       <Filter>Resource Files</Filter>
     </Content>
   </ItemGroup>
@@ -114,17 +114,21 @@
     <Content Include="Textures\Sky\night_bottom.bmp">
       <Filter>Resource Files</Filter>
     </Content>
-    <Content Include="Textures\SwordTexture1.bmp">
+    <Content Include="Textures\Sword\SwordTexture1.bmp">
       <Filter>Resource Files</Filter>
     </Content>
-    <Content Include="Textures\SwordTexture2.bmp">
+    <Content Include="Textures\Sword\SwordTexture2.bmp">
       <Filter>Resource Files</Filter>
     </Content>
-    <Content Include="Textures\SwordTexture3.bmp">
+    <Content Include="Textures\Sword\SwordTexture3.bmp">
       <Filter>Resource Files</Filter>
     </Content>
-    <Content Include="Textures\SwordTexture4.bmp">
+    <Content Include="Textures\Sword\SwordTexture4.bmp">
       <Filter>Resource Files</Filter>
     </Content>
+    <Content Include="Textures\Clothes\Blue_Outfit.bmp"><Filter>Resource Files</Filter></Content>
+    <Content Include="Textures\Clothes\Blue_ArmsLegs.bmp"><Filter>Resource Files</Filter></Content>
+    <Content Include="Textures\Clothes\Red_Outfit.bmp"><Filter>Resource Files</Filter></Content>
+    <Content Include="Textures\Clothes\Red_ArmsLegs.bmp"><Filter>Resource Files</Filter></Content>
   </ItemGroup>
 </Project>

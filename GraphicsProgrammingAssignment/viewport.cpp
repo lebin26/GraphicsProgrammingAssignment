@@ -1,37 +1,45 @@
 #include "main.hpp"
 
-static bool perspectiveMode = true;
-static int viewportWidth = 800;
-static int viewportHeight = 800;
+static bool usePerspective = true;
+static int screenWidth = 800;
+static int screenHeight = 800;
+static float zoomLevel = 1.0f;
 
-static constexpr float targetFrameHeight = 4.00f;
-static constexpr float verticalFovDegrees = 38.0f;
-static const float cameraDistance = (targetFrameHeight * 0.94f) /
-    (2.0f * tanf(verticalFovDegrees * 0.5f * 3.1415926535f / 180.0f));
+static const float viewHeight = 4.00f;
+static const float verticalFieldOfView = 38.0f;
+static const float viewDistance = (viewHeight * 0.94f) /
+    (2.0f * tanf(verticalFieldOfView * 0.5f * 3.1415926535f / 180.0f));
 
 void resizeViewport(int width, int height)
 {
     if (width > 0) {
-        viewportWidth = width;
+        screenWidth = width;
     } else {
-        viewportWidth = 1;
+        screenWidth = 1;
     }
 
     if (height > 0) {
-        viewportHeight = height;
+        screenHeight = height;
     } else {
-        viewportHeight = 1;
+        screenHeight = 1;
     }
 
 }
 
+void adjustCameraZoom(float amount)
+{
+    zoomLevel += amount;
+    if (zoomLevel < 0.5f) zoomLevel = 0.5f;
+    if (zoomLevel > 2.5f) zoomLevel = 2.5f;
+}
+
 void applyViewportProjection()
 {
-    const float aspect = static_cast<float>(viewportWidth) / viewportHeight;
-    if (perspectiveMode) {
-        gluPerspective(verticalFovDegrees, aspect, 0.1, cameraDistance + 20.0f);
+	const float aspect = screenWidth * 1.0f / screenHeight;
+    if (usePerspective) {
+        gluPerspective(verticalFieldOfView / zoomLevel, aspect, 0.1, viewDistance + 20.0f);
     } else {
-        const float halfHeight = targetFrameHeight * 0.5f;
+        const float halfHeight = viewHeight * 0.5f / zoomLevel;
         const float halfWidth = halfHeight * aspect;
         glOrtho(-halfWidth, halfWidth, -halfHeight, halfHeight, -20.0, 20.0);
     }
@@ -39,17 +47,17 @@ void applyViewportProjection()
 
 void applyViewportCamera()
 {
-    if (perspectiveMode) {
-        glTranslatef(0.0f, 0.0f, -cameraDistance);
+    if (usePerspective) {
+        glTranslatef(0.0f, 0.0f, -viewDistance);
     }
 }
 
 void toggleProjectionMode()
 {
-    perspectiveMode = !perspectiveMode;
+    usePerspective = !usePerspective;
 }
 
 bool usesPerspectiveProjection()
 {
-    return perspectiveMode;
+    return usePerspective;
 }
