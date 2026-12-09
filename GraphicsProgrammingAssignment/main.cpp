@@ -1,9 +1,10 @@
 #define WINDOW_TITLE L"OpenGL Window"
 
 #include "main.hpp"
+#include "textureManager.hpp"
 
-int index = 6;
-bool holdSword = false;
+bool holdSword = true;
+bool holdSpear = false;
 float headUpDown = 0.0f;
 float headLeftRight = 0.0f;
 float leftArmTurn = 0.0f;
@@ -11,22 +12,69 @@ float leftLowerArmTurn = 0.0f;
 float rightArmTurn = 0.0f;
 float rightLowerArmTurn = 0.0f;
 
+// Positive elbow rotation lowers the hand and swings it toward the torso.
+static constexpr float maxForearmLowerAngle = 25.0f;
+static constexpr float minForearmAngle = -70.0f;
+
 LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	switch (msg){
+	switch(msg)
+	{
 	case WM_DESTROY:
 		PostQuitMessage(0);
-		break;
+	break;
+
+	case WM_LBUTTONDOWN:
+		if ((holdSword || holdSpear) && !isBowing()) {
+			startSwordSwing();
+		}
+		return 0;
+
+	case WM_RBUTTONDOWN:
+		if ((holdSword || holdSpear) && !isBowing()) {
+			startSwordBlock();
+		}
+		return 0;
+
+	case WM_KEYUP:
+		if (wParam == 'R') {
+			setCameraRotationHeld(false);
+		}
+		return 0;
+
+	case WM_KILLFOCUS:
+		setCameraRotationHeld(false);
+		return 0;
+
 	case WM_KEYDOWN:
 		switch (wParam) {
 		case VK_ESCAPE: PostQuitMessage(0); break;
-		case '1': index = 1; break;
-		case '2': index = 2; break;
-		case '3': index = 3; break;
-		case '4': index = 4; break;
-		case '5': index = 5; break;
-		case '6': index = 6; break;
-		case 'S': holdSword = !holdSword; break;
+		case '7': setSkyTime(SkyTime::Day); break;
+		case '8': setSkyTime(SkyTime::Dusk); break;
+		case '9': setSkyTime(SkyTime::Night); break;
+		case 'S':
+			if (holdSword) {
+				holdSword = false;
+				holdSpear = true;
+			} else if (holdSpear) {
+				holdSpear = false;
+			} else {
+				holdSword = true;
+			}
+			break;
+		case 'R': setCameraRotationHeld(true); break;
+		case 'J':
+			// 大小写共用虚拟键码，长按时忽略重复消息。
+			if ((lParam & (1L << 30)) == 0) startJump();
+			break;
+		case 'B':
+			if ((lParam & (1L << 30)) == 0) startBow();
+			break;
+		case 'T':
+			if ((lParam & (1L << 30)) == 0) {
+				cycleSwordTexture();
+			}
+			break;
 		case VK_SHIFT: toggleProjectionMode(); break;
 		case VK_SPACE: toggleLighting(); break;
 
@@ -42,22 +90,57 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case VK_LEFT: if (headLeftRight > -45.0f) headLeftRight -= 5.0f; break;
 		case VK_RIGHT: if (headLeftRight < 45.0f) headLeftRight += 5.0f; break;
 
-		case 'Q': if (leftArmTurn < 20.0f) leftArmTurn += 5.0f; break;
-		case 'E': if (leftArmTurn > -55.0f) leftArmTurn -= 5.0f; break;
-		case 'A': if (leftLowerArmTurn < 70.0f) leftLowerArmTurn += 5.0f; break;
-		case 'D': if (leftLowerArmTurn > -70.0f) leftLowerArmTurn -= 5.0f; break;
-		case 'U': if (rightArmTurn > -20.0f) rightArmTurn -= 5.0f; break;
-		case 'O': if (rightArmTurn < 55.0f) rightArmTurn += 5.0f; break;
-		case 'J': if (rightLowerArmTurn > -70.0f) rightLowerArmTurn -= 5.0f; break;
-		case 'L': if (rightLowerArmTurn < 70.0f) rightLowerArmTurn += 5.0f; break;
+		// Left arm: E/Q at the shoulder, D/F at the elbow.
+		case 'E':
+			if (leftArmTurn > -55.0f) {
+				leftArmTurn -= 5.0f;
+			}
+			break;
+		case 'Q':
+			if (leftArmTurn < 20.0f) {
+				leftArmTurn += 5.0f;
+			}
+			break;
+		case 'D':
+			if (leftLowerArmTurn > minForearmAngle) {
+				leftLowerArmTurn -= 5.0f;
+			}
+			break;
+		case 'F':
+			if (leftLowerArmTurn < maxForearmLowerAngle) {
+				leftLowerArmTurn += 5.0f;
+			}
+			break;
 
-		default: 
+		// Right arm: I/O at the shoulder, K/L at the elbow.
+		case 'I':
+			if (rightArmTurn < 55.0f) {
+				rightArmTurn += 5.0f;
+			}
+			break;
+		case 'O':
+			if (rightArmTurn > -20.0f) {
+				rightArmTurn -= 5.0f;
+			}
+			break;
+		case 'K':
+			if (rightLowerArmTurn > minForearmAngle) {
+				rightLowerArmTurn -= 5.0f;
+			}
+			break;
+		case 'L':
+			if (rightLowerArmTurn < maxForearmLowerAngle) {
+				rightLowerArmTurn += 5.0f;
+			}
+			break;
+
+		default:
 			break;
 		}
-		break;
+	break;
 
 	default:
-		break;
+	break;
 	}
 
 	return DefWindowProc(hWnd, msg, wParam, lParam);
@@ -76,7 +159,11 @@ bool initPixelFormat(HDC hdc)
 	pfd.iPixelType = PFD_TYPE_RGBA;
 	pfd.nSize = sizeof(PIXELFORMATDESCRIPTOR);
 	pfd.nVersion = 1;
+
+	// choose pixel format returns the number most similar pixel format available
 	int n = ChoosePixelFormat(hdc, &pfd);
+
+	// set pixel format returns whether it sucessfully set the pixel format
 	if (SetPixelFormat(hdc, n, &pfd))
 	{
 		return true;
@@ -87,47 +174,38 @@ bool initPixelFormat(HDC hdc)
 	}
 }
 
+void initialize(HWND window)
+{
+	initializeLighting();
+	RECT client = {};
+	GetClientRect(window, &client);
+	resizeViewport(client.right - client.left, client.bottom - client.top);
+
+	loadAllTextures("Textures\\");
+}
 
 void display()
 {
-	glClearColor(0, 0, 0, 0);
+	glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glEnable(GL_DEPTH_TEST);
 
+	updateAnimation();
+	const float cameraRotation = getCameraRotationAngle();
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	applyViewportProjection();
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();
-	applyViewportCamera();
 	applyLighting();
-	updateAnimation();
-	glRotatef(getRotationAngle(), 0.0f, 1.0f, 0.0f);
-
-	switch (index) {
-	case 1:
-		glColor3f(0.78f, 0.80f, 0.84f);
-		drawSword();
-		break;
-	case 2:
-		drawHead();
-		break;
-	case 3:
-		drawBody();
-		break;
-	case 4:
-		drawArms();
-		break;
-	case 5:
-		drawLegs();
-		break;
-	case 6:
-		drawOrbitingSwords();
-		drawCharacter();
-		break;
-		default:
-			break;
-	}
+	applyViewportCamera();
+	glRotatef(-cameraRotation, 0.0f, 1.0f, 0.0f);
+	drawScene(cameraRotation);
+	drawOrbitingSwords();
+	drawCharacter();
 }
 
-int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nCmdShow)
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int nCmdShow)
 {
 	WNDCLASSEX wc;
 	ZeroMemory(&wc, sizeof(WNDCLASSEX));
@@ -142,8 +220,7 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE, LPSTR, int nCmdShow)
 	initPixelFormat(hdc);
 	HGLRC hglrc = wglCreateContext(hdc);
 	if (!wglMakeCurrent(hdc, hglrc)) return false;
-	resizeViewport(800, 800);
-	initializeLighting();
+	initialize(hWnd);	// Initialization
 	ShowWindow(hWnd, nCmdShow);
 	MSG msg;
 	ZeroMemory(&msg, sizeof(msg));

@@ -1,37 +1,117 @@
 #include "main.hpp"
+#include "textureManager.hpp"
 
 bool orbitingSword = false;
+static ManagedTextureSlot swordTexture = TEXTURE_SWORD_1;
 
-void drawBlade()
+void cycleSwordTexture()
 {
-	glColor3f(orbitingSword ? 0.58f : 0.78f, orbitingSword ? 0.91f : 0.80f, orbitingSword ? 0.94f : 0.84f);
+	if (holdSpear) {
+		cycleSpearTexture();
+		return;
+	}
+	if (swordTexture == TEXTURE_SWORD_4) {
+		swordTexture = TEXTURE_SWORD_1;
+	} else {
+		swordTexture = static_cast<ManagedTextureSlot>(swordTexture + 1);
+	}
+}
+
+static void setSwordColor(float red, float green, float blue)
+{
+	if (orbitingSword) {
+		surfaceColor(0.58f, 0.91f, 0.94f);
+	} else {
+		surfaceColor(red, green, blue);
+	}
+}
+
+static void colorFace(float x1, float y1, float z1,
+                      float x2, float y2, float z2,
+                      float x3, float y3, float z3,
+                      float red, float green, float blue)
+{
+	const float ax = x2 - x1, ay = y2 - y1, az = z2 - z1;
+	const float bx = x3 - x1, by = y3 - y1, bz = z3 - z1;
+	surfaceNormal(ay*bz - az*by, az*bx - ax*bz, ax*by - ay*bx);
+	surfaceColor(red, green, blue);
+}
+
+static void drawBlade(bool useBladeTexture)
+{
+	unbindTexture();
+	float red = 0.78f, green = 0.80f, blue = 0.84f;
+	if (orbitingSword) {
+		red = 0.58f; green = 0.91f; blue = 0.94f;
+	}
+	if (useBladeTexture) {
+		if (bindTexture(swordTexture)) {
+			red = 1.0f; green = 1.0f; blue = 1.0f;
+		}
+	}
+
 	const float bladeEdgeZ = 0.06f;
 	const float bladeRidgeZ = 0.16f;
 	const float bladeTipZ = 0.0f;
 	const float bladeWidth = 0.35f;
+	const float tipY = 3.45f;
+	const float shoulderY = 2.70f;
+	const float baseY = -1.00f;
 
-	// Blade front
-	glBegin(GL_TRIANGLES);
-	glVertex3f(0.0f,3.45f,bladeTipZ); glVertex3f(-bladeWidth,2.70f,bladeEdgeZ); glVertex3f(0.0f,2.70f,bladeRidgeZ);
-	glEnd();
-	glBegin(GL_TRIANGLES);
-	glVertex3f(0.0f,3.45f,bladeTipZ); glVertex3f(0.0f,2.70f,bladeRidgeZ); glVertex3f(bladeWidth,2.70f,bladeEdgeZ);
-	glEnd();
+	// Use one continuous image across the tip and both sides of the ridge.
+	const auto bladeVertex = [=](float x, float y, float z) {
+		const float u = (x + bladeWidth) / (2.0f * bladeWidth);
+		const float v = (y - baseY) / (tipY - baseY);
+		glTexCoord2f(0.001f + 0.998f * u, 0.001f + 0.998f * v);
+		glVertex3f(x, y, z);
+	};
 
-	// Blade center
-	glBegin(GL_QUADS);
-	glVertex3f(-bladeWidth,2.70f,bladeEdgeZ); glVertex3f(0.0f,2.70f,bladeRidgeZ);
-	glVertex3f(0.0f,-1.00f,bladeRidgeZ); glVertex3f(-bladeWidth,-1.00f,bladeEdgeZ);
-	glEnd();
-	glBegin(GL_QUADS);
-	glVertex3f(0.0f,2.70f,bladeRidgeZ); glVertex3f(bladeWidth,2.70f,bladeEdgeZ);
-	glVertex3f(bladeWidth,-1.00f,bladeEdgeZ); glVertex3f(0.0f,-1.00f,bladeRidgeZ);
-	glEnd();
+	// Tip
+	beginSurface(GL_TRIANGLES);
+	colorFace(0.0f, tipY, bladeTipZ, -bladeWidth, shoulderY, bladeEdgeZ,
+	          0.0f, shoulderY, bladeRidgeZ, red, green, blue);
+	bladeVertex(0.0f, tipY, bladeTipZ);
+	bladeVertex(-bladeWidth, shoulderY, bladeEdgeZ);
+	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
+
+	colorFace(0.0f, tipY, bladeTipZ, 0.0f, shoulderY, bladeRidgeZ,
+	          bladeWidth, shoulderY, bladeEdgeZ, red, green, blue);
+	bladeVertex(0.0f, tipY, bladeTipZ);
+	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
+	bladeVertex(bladeWidth, shoulderY, bladeEdgeZ);
+	endSurface();
+
+	// Main blade panels
+	beginSurface(GL_QUADS);
+	colorFace(-bladeWidth, baseY, bladeEdgeZ, 0.0f, baseY, bladeRidgeZ,
+	          0.0f, shoulderY, bladeRidgeZ, red, green, blue);
+	bladeVertex(-bladeWidth, baseY, bladeEdgeZ);
+	bladeVertex(0.0f, baseY, bladeRidgeZ);
+	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
+	bladeVertex(-bladeWidth, shoulderY, bladeEdgeZ);
+
+	colorFace(0.0f, baseY, bladeRidgeZ, bladeWidth, baseY, bladeEdgeZ,
+	          bladeWidth, shoulderY, bladeEdgeZ, red, green, blue);
+	bladeVertex(0.0f, baseY, bladeRidgeZ);
+	bladeVertex(bladeWidth, baseY, bladeEdgeZ);
+	bladeVertex(bladeWidth, shoulderY, bladeEdgeZ);
+	bladeVertex(0.0f, shoulderY, bladeRidgeZ);
+	endSurface();
+	unbindTexture();
+}
+
+// 用三点叉积计算手绘剑面的朝向，供单灯漫反射着色使用。
+static void swordFaceNormal(float ax,float ay,float az, float bx,float by,float bz,
+                            float cx,float cy,float cz)
+{
+    bx -= ax; by -= ay; bz -= az;
+    cx -= ax; cy -= ay; cz -= az;
+    surfaceNormal(by*cz-bz*cy, bz*cx-bx*cz, bx*cy-by*cx);
 }
 
 void drawBladeSides()
 {
-	glColor3f(orbitingSword ? 0.58f : 0.78f, orbitingSword ? 0.91f : 0.80f, orbitingSword ? 0.94f : 0.84f);
+	setSwordColor(0.78f, 0.80f, 0.84f);
 		const float bladeWidth = 0.35f;
 		const float frontZ = 0.06f;
 		const float backZ = -0.06f;
@@ -39,275 +119,326 @@ void drawBladeSides()
 		const float backRidgeZ = -0.16f;
 		const float tipZ = 0.0f;
 		// Tip sides
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(0.0f,3.45f,tipZ, -bladeWidth,2.70f,frontZ, -bladeWidth,2.70f,backZ);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.0f,3.45f,tipZ); glVertex3f(-bladeWidth,2.70f,frontZ); glVertex3f(-bladeWidth,2.70f,backZ);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.0f,3.45f,tipZ, bladeWidth,2.70f,backZ, bladeWidth,2.70f,frontZ);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.0f,3.45f,tipZ); glVertex3f(bladeWidth,2.70f,backZ); glVertex3f(bladeWidth,2.70f,frontZ);
-	glEnd();
+	endSurface();
 
 		// Side edges
-	glBegin(GL_QUADS);
+	swordFaceNormal(-bladeWidth,2.70f,frontZ, -bladeWidth,-1.00f,frontZ, -bladeWidth,-1.00f,backZ);
+	beginSurface(GL_QUADS);
 	glVertex3f(-bladeWidth,2.70f,frontZ); glVertex3f(-bladeWidth,-1.00f,frontZ);
 	glVertex3f(-bladeWidth,-1.00f,backZ); glVertex3f(-bladeWidth,2.70f,backZ);
-	glEnd();
-	glBegin(GL_QUADS);
+	endSurface();
+	swordFaceNormal(bladeWidth,2.70f,frontZ, bladeWidth,2.70f,backZ, bladeWidth,-1.00f,backZ);
+	beginSurface(GL_QUADS);
 	glVertex3f(bladeWidth,2.70f,frontZ); glVertex3f(bladeWidth,2.70f,backZ);
 	glVertex3f(bladeWidth,-1.00f,backZ); glVertex3f(bladeWidth,-1.00f,frontZ);
-	glEnd();
+	endSurface();
 
 		// Bottom edge
-	glBegin(GL_QUADS);
+	swordFaceNormal(-bladeWidth,-1.00f,frontZ, 0.0f,-1.00f,frontRidgeZ, 0.0f,-1.00f,backRidgeZ);
+	beginSurface(GL_QUADS);
 	glVertex3f(-bladeWidth,-1.00f,frontZ); glVertex3f(0.0f,-1.00f,frontRidgeZ);
 	glVertex3f(0.0f,-1.00f,backRidgeZ); glVertex3f(-bladeWidth,-1.00f,backZ);
-	glEnd();
-	glBegin(GL_QUADS);
+	endSurface();
+	swordFaceNormal(0.0f,-1.00f,frontRidgeZ, bladeWidth,-1.00f,frontZ, bladeWidth,-1.00f,backZ);
+	beginSurface(GL_QUADS);
 	glVertex3f(0.0f,-1.00f,frontRidgeZ); glVertex3f(bladeWidth,-1.00f,frontZ);
 	glVertex3f(bladeWidth,-1.00f,backZ); glVertex3f(0.0f,-1.00f,backRidgeZ);
-	glEnd();
+	endSurface();
 }
 
 void drawGuard(){
-	glColor3f(orbitingSword ? 0.58f : 0.50f, orbitingSword ? 0.91f : 0.52f, orbitingSword ? 0.94f : 0.56f);
+	setSwordColor(0.50f, 0.52f, 0.56f);
 	// Center guard.
-	glBegin(GL_QUADS);
+	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,0.09f, 0.18f,-1.22f,0.09f);
+	beginSurface(GL_QUADS);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,0.09f);
 	glVertex3f(0.18f,-1.22f,0.09f); glVertex3f(-0.18f,-1.22f,0.09f);
-	glEnd();
+	endSurface();
 
 	// Left upper wing.
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.35f,-1.0f,0.07f, -0.35f,-1.08f,0.08f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.35f,-1.0f,0.07f); glVertex3f(-0.35f,-1.08f,0.08f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.35f,-1.0f,0.07f, -0.50f,-0.92f,0.05f, -0.35f,-1.08f,0.08f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.07f); glVertex3f(-0.50f,-0.92f,0.05f); glVertex3f(-0.35f,-1.08f,0.08f);
-	glEnd();
+	endSurface();
 
 	// Left lower wing.
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.35f,-1.08f,0.08f, -0.50f,-0.92f,0.05f, -0.50f,-1.05f,0.05f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.50f,-0.92f,0.05f); glVertex3f(-0.50f,-1.05f,0.05f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.35f,-1.08f,0.08f, -0.50f,-1.05f,0.05f, -0.32f,-1.22f,0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.50f,-1.05f,0.05f); glVertex3f(-0.32f,-1.22f,0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.35f,-1.08f,0.08f, -0.32f,-1.22f,0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.35f,-1.08f,0.08f); glVertex3f(-0.32f,-1.22f,0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.18f,-1.0f,0.07f, -0.32f,-1.22f,0.06f, -0.18f,-1.22f,0.07f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.07f); glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,0.07f);
-	glEnd();
+	endSurface();
 
 	// Right upper wing.
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(0.18f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.35f,-1.0f,0.07f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.35f,-1.0f,0.07f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.35f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.50f,-0.92f,0.05f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-0.92f,0.05f);
-	glEnd();
+	endSurface();
 
 	// Right lower wing.
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(0.35f,-1.08f,0.08f, 0.50f,-0.92f,0.05f, 0.50f,-1.05f,0.05f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-0.92f,0.05f); glVertex3f(0.50f,-1.05f,0.05f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.35f,-1.08f,0.08f, 0.50f,-1.05f,0.05f, 0.32f,-1.22f,0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.50f,-1.05f,0.05f); glVertex3f(0.32f,-1.22f,0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.18f,-1.0f,0.07f, 0.32f,-1.22f,0.06f, 0.18f,-1.22f,0.07f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.18f,-1.22f,0.07f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.18f,-1.0f,0.07f, 0.35f,-1.08f,0.08f, 0.32f,-1.22f,0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.0f,0.07f); glVertex3f(0.35f,-1.08f,0.08f); glVertex3f(0.32f,-1.22f,0.06f);
-	glEnd();
+	endSurface();
 }
 
 void drawHandleDecoration()
 {
-	glColor3f(orbitingSword ? 0.58f : 0.70f, orbitingSword ? 0.91f : 0.72f, orbitingSword ? 0.94f : 0.76f);
+	setSwordColor(0.70f, 0.72f, 0.76f);
 	const float vShapeTop1 = -1.22f;
 	const float vShapeTop2 = -1.445f;
 	const float vShapeTop3 = -1.67f;
 	const float vShapeTop4 = -1.895f;
 	const float vShapeHeight = 0.225f;
 
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.11f,vShapeTop1,0.065f, 0.0f,vShapeTop1 - vShapeHeight,0.075f, -0.11f,vShapeTop1 - vShapeHeight,0.065f);
+
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop1,0.065f); glVertex3f(0.0f,vShapeTop1 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop1 - vShapeHeight,0.065f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.11f,vShapeTop1,0.065f, 0.11f,vShapeTop1 - vShapeHeight,0.065f, 0.0f,vShapeTop1 - vShapeHeight,0.075f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop1,0.065f); glVertex3f(0.11f,vShapeTop1 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop1 - vShapeHeight,0.075f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.11f,vShapeTop2,0.065f, 0.0f,vShapeTop2 - vShapeHeight,0.075f, -0.11f,vShapeTop2 - vShapeHeight,0.065f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop2,0.065f); glVertex3f(0.0f,vShapeTop2 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop2 - vShapeHeight,0.065f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.11f,vShapeTop2,0.065f, 0.11f,vShapeTop2 - vShapeHeight,0.065f, 0.0f,vShapeTop2 - vShapeHeight,0.075f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop2,0.065f); glVertex3f(0.11f,vShapeTop2 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop2 - vShapeHeight,0.075f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.11f,vShapeTop3,0.065f, 0.0f,vShapeTop3 - vShapeHeight,0.075f, -0.11f,vShapeTop3 - vShapeHeight,0.065f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop3,0.065f); glVertex3f(0.0f,vShapeTop3 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop3 - vShapeHeight,0.065f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.11f,vShapeTop3,0.065f, 0.11f,vShapeTop3 - vShapeHeight,0.065f, 0.0f,vShapeTop3 - vShapeHeight,0.075f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop3,0.065f); glVertex3f(0.11f,vShapeTop3 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop3 - vShapeHeight,0.075f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.11f,vShapeTop4,0.065f, 0.0f,vShapeTop4 - vShapeHeight,0.075f, -0.11f,vShapeTop4 - vShapeHeight,0.065f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.11f,vShapeTop4,0.065f); glVertex3f(0.0f,vShapeTop4 - vShapeHeight,0.075f); glVertex3f(-0.11f,vShapeTop4 - vShapeHeight,0.065f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.11f,vShapeTop4,0.065f, 0.11f,vShapeTop4 - vShapeHeight,0.065f, 0.0f,vShapeTop4 - vShapeHeight,0.075f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.11f,vShapeTop4,0.065f); glVertex3f(0.11f,vShapeTop4 - vShapeHeight,0.065f); glVertex3f(0.0f,vShapeTop4 - vShapeHeight,0.075f);
-	glEnd();
+	endSurface();
 }
 
 void drawGuardSides(){
-	glColor3f(orbitingSword ? 0.58f : 0.35f, orbitingSword ? 0.91f : 0.38f, orbitingSword ? 0.94f : 0.42f);
+	setSwordColor(0.35f, 0.38f, 0.42f);
 
 	// Left wing sides
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.35f,-1.0f,0.06f, -0.50f,-0.92f,0.06f, -0.50f,-0.92f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.06f); glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.35f,-1.0f,0.06f, -0.50f,-0.92f,-0.06f, -0.35f,-1.0f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.35f,-1.0f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f); glVertex3f(-0.35f,-1.0f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.50f,-0.92f,0.06f, -0.50f,-1.05f,0.06f, -0.50f,-1.05f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.50f,-0.92f,0.06f, -0.50f,-1.05f,-0.06f, -0.50f,-0.92f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.50f,-1.05f,0.06f, -0.32f,-1.22f,0.06f, -0.32f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.32f,-1.22f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.50f,-1.05f,0.06f, -0.32f,-1.22f,-0.06f, -0.50f,-1.05f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.32f,-1.22f,-0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	glEnd();
+	endSurface();
 
 	// Right wing sides
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(0.35f,-1.0f,0.06f, 0.50f,-0.92f,0.06f, 0.50f,-0.92f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.06f); glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.35f,-1.0f,0.06f, 0.50f,-0.92f,-0.06f, 0.35f,-1.0f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.35f,-1.0f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f); glVertex3f(0.35f,-1.0f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.50f,-0.92f,0.06f, 0.50f,-1.05f,0.06f, 0.50f,-1.05f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.50f,-0.92f,0.06f, 0.50f,-1.05f,-0.06f, 0.50f,-0.92f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.50f,-1.05f,0.06f, 0.32f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.50f,-1.05f,0.06f, 0.32f,-1.22f,-0.06f, 0.50f,-1.05f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	glEnd();
+	endSurface();
 
 	// Guard center sides
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,0.09f, 0.18f,-1.0f,-0.09f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,-0.09f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.18f,-1.0f,0.09f, 0.18f,-1.0f,-0.09f, -0.18f,-1.0f,-0.09f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.0f,0.09f); glVertex3f(0.18f,-1.0f,-0.09f); glVertex3f(-0.18f,-1.0f,-0.09f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.18f,-1.22f,-0.09f, 0.18f,-1.22f,-0.09f, 0.18f,-1.22f,0.09f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,0.09f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.18f,-1.22f,-0.09f, 0.18f,-1.22f,0.09f, -0.18f,-1.22f,0.09f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.18f,-1.22f,-0.09f); glVertex3f(0.18f,-1.22f,0.09f); glVertex3f(-0.18f,-1.22f,0.09f);
-	glEnd();
+	endSurface();
 
 	// Left wing bottomtom
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(-0.32f,-1.22f,0.06f, -0.18f,-1.22f,0.06f, -0.18f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(-0.32f,-1.22f,0.06f, -0.18f,-1.22f,-0.06f, -0.32f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(-0.32f,-1.22f,0.06f); glVertex3f(-0.18f,-1.22f,-0.06f); glVertex3f(-0.32f,-1.22f,-0.06f);
-	glEnd();
+	endSurface();
 
 	// Right wing bottomtom
-	glBegin(GL_TRIANGLES);
+	swordFaceNormal(0.18f,-1.22f,0.06f, 0.32f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f);
-	glEnd();
-	glBegin(GL_TRIANGLES);
+	endSurface();
+	swordFaceNormal(0.18f,-1.22f,0.06f, 0.32f,-1.22f,-0.06f, 0.18f,-1.22f,-0.06f);
+	beginSurface(GL_TRIANGLES);
 	glVertex3f(0.18f,-1.22f,0.06f); glVertex3f(0.32f,-1.22f,-0.06f); glVertex3f(0.18f,-1.22f,-0.06f);
-	glEnd();
+	endSurface();
 
 	// Edge lines
 	glLineWidth(1.8f);
-	glBegin(GL_LINES);
+	beginSurface(GL_LINES);
 	glVertex3f(-0.50f,-0.92f,0.06f); glVertex3f(-0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_LINES);
+	endSurface();
+	beginSurface(GL_LINES);
 	glVertex3f(-0.50f,-1.05f,0.06f); glVertex3f(-0.50f,-1.05f,-0.06f);
-	glEnd();
-	glBegin(GL_LINES);
+	endSurface();
+	beginSurface(GL_LINES);
 	glVertex3f(0.50f,-0.92f,0.06f); glVertex3f(0.50f,-0.92f,-0.06f);
-	glEnd();
-	glBegin(GL_LINES);
+	endSurface();
+	beginSurface(GL_LINES);
 	glVertex3f(0.50f,-1.05f,0.06f); glVertex3f(0.50f,-1.05f,-0.06f);
-	glEnd();
+	endSurface();
 }
 
 void drawHandle(){
 	GLUquadricObj* q = gluNewQuadric();
 	// Handle core
-	glPushMatrix();
+	pushModel();
 		glTranslatef(0.0f, -1.22f, 0.0f);
-		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-		glColor3f(orbitingSword ? 0.58f : 0.24f, orbitingSword ? 0.91f : 0.24f, orbitingSword ? 0.94f : 0.26f);
+		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		setSwordColor(0.24f, 0.24f, 0.26f);
+		applyQuadricLight();
 		gluCylinder(q, 0.08, 0.075, 0.90, 32, 1);
-	glPopMatrix();
+	popModel();
 
 	// Pommel collar
-	glPushMatrix();
+	pushModel();
 		glTranslatef(0.0f, -2.12f, 0.0f);
-		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-		glColor3f(orbitingSword ? 0.58f : 0.50f, orbitingSword ? 0.91f : 0.54f, orbitingSword ? 0.94f : 0.60f);
+		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		setSwordColor(0.50f, 0.54f, 0.60f);
+		applyQuadricLight();
 		gluCylinder(q, 0.075, 0.12, 0.08, 32, 1);
-	glPopMatrix();
+	popModel();
 
 	// Pommel
-	glPushMatrix();
-		glColor3f(orbitingSword ? 0.58f : 0.55f, orbitingSword ? 0.91f : 0.58f, orbitingSword ? 0.94f : 0.65f);
+	pushModel();
+		setSwordColor(0.55f, 0.58f, 0.65f);
 		glTranslatef(0.0f, -2.36f, 0.0f);
-		glScalef(1.0f, 1.0f, 0.75f);
-		gluQuadricDrawStyle(q, GLU_FILL);
-		gluSphere(q, 0.20, 32, 24);
-	glPopMatrix();
+		scaleModel(1.0f, 1.0f, 0.75f);
+        applyQuadricLight();
+        gluSphere(q, 0.20, 32, 24);
+	popModel();
 
 	// bottom ring
-	glPushMatrix();
+	pushModel();
 		glTranslatef(0.0f, -2.52f, 0.0f);
-		glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-		glColor3f(orbitingSword ? 0.58f : 0.35f, orbitingSword ? 0.91f : 0.38f, orbitingSword ? 0.94f : 0.44f);
-		gluQuadricDrawStyle(q, GLU_FILL);
+		rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+		setSwordColor(0.35f, 0.38f, 0.44f);
+		applyQuadricLight();
 		gluCylinder(q, 0.08, 0.05, 0.08, 32, 1);
 
 		// End cap
 		glTranslatef(0.0f, 0.0f, 0.08f);
+		applyQuadricLight();
 		gluDisk(q, 0.0, 0.05, 32, 1);
 
 
 
-	glPopMatrix();
+	popModel();
 	gluDeleteQuadric(q);
 }
 
 void drawSwordOutline()
 {
 	GLUquadricObj* circleLine = gluNewQuadric();
-	glPushMatrix();
+	pushModel();
 	glTranslatef(0.0f, -0.05f, 0.0f);
-	glScalef(0.24f, 0.24f, 0.24f);
-	glColor3f(0.08f, 0.08f, 0.08f);
+	scaleModel(0.24f, 0.24f, 0.24f);
+	surfaceColor(0.08f, 0.08f, 0.08f);
 	glLineWidth(1.2f);
 
-	glBegin(GL_LINE_STRIP);
+	beginSurface(GL_LINE_STRIP);
 	glVertex3f(0.0f, 3.45f, 0.0f);
 	glVertex3f(0.35f, 2.70f, 0.06f);
 	glVertex3f(0.35f, -1.0f, 0.06f);
 	glVertex3f(-0.35f, -1.0f, 0.06f);
 	glVertex3f(-0.35f, 2.70f, 0.06f);
 	glVertex3f(0.0f, 3.45f, 0.0f);
-	glEnd();
+	endSurface();
 
-	glBegin(GL_LINE_STRIP);
+	beginSurface(GL_LINE_STRIP);
 	glVertex3f(-0.18f, -1.0f, 0.10f);
 	glVertex3f(-0.50f, -0.92f, 0.06f);
 	glVertex3f(-0.50f, -1.05f, 0.06f);
@@ -317,73 +448,72 @@ void drawSwordOutline()
 	glVertex3f(0.50f, -0.92f, 0.06f);
 	glVertex3f(0.18f, -1.0f, 0.10f);
 	glVertex3f(-0.18f, -1.0f, 0.10f);
-	glEnd();
+	endSurface();
 
-	glBegin(GL_LINE_STRIP);
+	beginSurface(GL_LINE_STRIP);
 	glVertex3f(-0.11f, -1.22f, 0.07f);
 	glVertex3f(-0.11f, -2.12f, 0.07f);
 	glVertex3f(0.11f, -2.12f, 0.07f);
 	glVertex3f(0.11f, -1.22f, 0.07f);
 	glVertex3f(-0.11f, -1.22f, 0.07f);
-	glEnd();
+	endSurface();
 
-	glPushMatrix();
+	pushModel();
 	glTranslatef(0.0f, -2.52f, 0.0f);
-	glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
+	rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
 	gluQuadricDrawStyle(circleLine, GLU_LINE);
+	applyQuadricLight();
 	gluCylinder(circleLine, 0.08f, 0.05f, 0.08f, 24, 1);
+	applyQuadricLight();
 	gluDisk(circleLine, 0.0f, 0.05f, 24, 1);
-	glPopMatrix();
-	glPopMatrix();
+	popModel();
+	popModel();
 	gluDeleteQuadric(circleLine);
 }
 
-void drawSword()
+void drawSword(bool useBladeTexture)
 {
 	const float guardZScale = 0.16f / 0.09f;
-	glPushMatrix();
+	pushModel();
 		glTranslatef(0.0f, -0.05f, 0.0f);
-		glScalef(0.24f, 0.24f, 0.24f);
+		scaleModel(0.24f, 0.24f, 0.24f);
 
 		// Front side.
-		drawBlade();
-		glPushMatrix();
-			glScalef(1.0f, 1.0f, guardZScale);
+		drawBlade(useBladeTexture);
+		pushModel();
+			scaleModel(1.0f, 1.0f, guardZScale);
 			drawGuard();
-		glPopMatrix();
+		popModel();
 		drawHandleDecoration();
 		
 		// Back
-		glPushMatrix();
-			glRotatef(180.0f, 0.0f, 1.0f, 0.0f);
-			drawBlade();
-			glPushMatrix();
-				glScalef(1.0f, 1.0f, guardZScale);
+		pushModel();
+			rotateModel(180.0f, 0.0f, 1.0f, 0.0f);
+			drawBlade(useBladeTexture);
+			pushModel();
+				scaleModel(1.0f, 1.0f, guardZScale);
 				drawGuard();
-			glPopMatrix();
+			popModel();
 			drawHandleDecoration();
 			
-		glPopMatrix();
+		popModel();
 
 		drawBladeSides();
-		glPushMatrix();
-			glScalef(1.0f, 1.0f, guardZScale);
+		pushModel();
+			scaleModel(1.0f, 1.0f, guardZScale);
 			drawGuardSides();
-		glPopMatrix();
+		popModel();
 		drawHandle();
-	glPopMatrix();
+	popModel();
 	if (!orbitingSword) drawSwordOutline();
 }
 
 
     // Skin
     const float skinR = 0.96f, skinG = 0.86f, skinB = 0.74f;
-    const float skinShadowR = 0.88f, skinShadowG = 0.76f, skinShadowB = 0.64f;
 
     // Hair
     const float hairBaseR  = 0.52f, hairBaseG  = 0.32f, hairBaseB  = 0.18f;
-    const float hairLightR = 0.62f, hairLightG = 0.39f, hairLightB = 0.22f;
-    const float hairDarkR  = 0.38f, hairDarkG  = 0.22f, hairDarkB  = 0.12f;
 
     // Ear inside
     const float earInnerR = 0.94f, earInnerG = 0.82f, earInnerB = 0.70f;
@@ -403,20 +533,17 @@ void drawSword()
     const float mouthR     = 0.35f, mouthG     = 0.12f, mouthB     = 0.10f;
     const float whiskerR   = 0.60f, whiskerG   = 0.38f, whiskerB   = 0.22f;
 
-    // Lines
-    const float lineR = 0.12f, lineG = 0.10f, lineB = 0.08f;
-
-    void drawTriangle(float x1, float y1, float z1,
-                      float x2, float y2, float z2,
-                      float x3, float y3, float z3,
-                      float r, float g, float b)
+    void drawTri(float x1, float y1, float z1,
+                 float x2, float y2, float z2,
+                 float x3, float y3, float z3,
+                 float r, float g, float b)
     {
-        glColor3f(r, g, b);
-        glBegin(GL_TRIANGLES);
+        colorFace(x1, y1, z1, x2, y2, z2, x3, y3, z3, r, g, b);
+        beginSurface(GL_TRIANGLES);
             glVertex3f(x1, y1, z1);
             glVertex3f(x2, y2, z2);
             glVertex3f(x3, y3, z3);
-        glEnd();
+        endSurface();
     }
 
     // Hair lock
@@ -426,54 +553,63 @@ void drawSword()
                       float ridgeX, float ridgeY, float ridgeZ,
                       float r, float g, float b)
     {
-        drawTriangle(rx1, ry1, rz1, ridgeX, ridgeY, ridgeZ, tipX, tipY, tipZ, r * 1.05f, g * 1.05f, b * 1.05f);
-        drawTriangle(rx2, ry2, rz2, tipX, tipY, tipZ, ridgeX, ridgeY, ridgeZ, r * 0.95f, g * 0.95f, b * 0.95f);
-        drawTriangle(rx1, ry1, rz1, tipX, tipY, tipZ, rx2, ry2, rz2, r * 0.75f, g * 0.75f, b * 0.75f);
-        drawTriangle(rx1, ry1, rz1, rx2, ry2, rz2, ridgeX, ridgeY, ridgeZ, r * 0.85f, g * 0.85f, b * 0.85f);
+        drawTri(rx1, ry1, rz1, ridgeX, ridgeY, ridgeZ, tipX, tipY, tipZ, r, g, b);
+        drawTri(rx2, ry2, rz2, tipX, tipY, tipZ, ridgeX, ridgeY, ridgeZ, r, g, b);
+        drawTri(rx1, ry1, rz1, tipX, tipY, tipZ, rx2, ry2, rz2, r, g, b);
+        drawTri(rx1, ry1, rz1, rx2, ry2, rz2, ridgeX, ridgeY, ridgeZ, r, g, b);
     }
 
     // Head base
-    void drawWatertightHeadBase(GLUquadric* quadric)
+    void drawHairBase(GLUquadricObj* quadric)
     {
         // Hair
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.20f, -0.02f);
-            glScalef(0.44f, 0.48f, 0.44f);
-            glColor3f(hairDarkR, hairDarkG, hairDarkB);
+            scaleModel(0.44f, 0.48f, 0.44f);
+            surfaceColor(hairBaseR, hairBaseG, hairBaseB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 20, 16);
-        glPopMatrix();
+        popModel();
 
+    }
+
+    void drawWatertightHeadBase(GLUquadricObj* quadric)
+    {
         // Face
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.14f, 0.08f);
-            glScalef(0.40f, 0.44f, 0.40f);
-            glColor3f(skinR, skinG, skinB);
+            scaleModel(0.40f, 0.44f, 0.40f);
+            surfaceColor(skinR, skinG, skinB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 24, 18);
-        glPopMatrix();
+        popModel();
 
         // Chin
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.02f, 0.16f);
-            glRotatef(98.0f, 1.0f, 0.0f, 0.0f);
-            glColor3f(skinR, skinG, skinB);
+            rotateModel(98.0f, 1.0f, 0.0f, 0.0f);
+            surfaceColor(skinR, skinG, skinB);
+            applyQuadricLight();
             gluCylinder(quadric, 0.26, 0.08, 0.22, 20, 4);
-        glPopMatrix();
+        popModel();
 
         // Chin tip
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, -0.19f, 0.19f);
-            glScalef(0.09f, 0.07f, 0.09f);
-            glColor3f(skinR * 0.98f, skinG * 0.98f, skinB * 0.98f);
+            scaleModel(0.09f, 0.07f, 0.09f);
+            surfaceColor(skinR * 0.98f, skinG * 0.98f, skinB * 0.98f);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        glPopMatrix();
+        popModel();
 
         // Neck
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, -0.05f, 0.02f);
-            glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-            glColor3f(skinShadowR, skinShadowG, skinShadowB);
+            rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+            surfaceColor(skinR, skinG, skinB);
+            applyQuadricLight();
             gluCylinder(quadric, 0.18, 0.20, 0.26, 18, 2);
-        glPopMatrix();
+        popModel();
     }
 
     // Ear
@@ -488,87 +624,93 @@ void drawSword()
         float backMidX= 0.38f * sign, backMidY= 0.75f, backMidZ= -0.16f;
 
         // Inside
-        drawTriangle(ifx, ify, ifz, ibx, iby, ibz, midInX, midInY, midInZ, earInnerR * 0.95f, earInnerG * 0.95f, earInnerB * 0.95f);
-        drawTriangle(ibx, iby, ibz, otx, oty, otz, midInX, midInY, midInZ, earInnerR, earInnerG, earInnerB);
-        drawTriangle(ifx, ify, ifz, midInX, midInY, midInZ, obx, oby, obz, earInnerR * 0.90f, earInnerG * 0.90f, earInnerB * 0.90f);
+        drawTri(ifx, ify, ifz, ibx, iby, ibz, midInX, midInY, midInZ, earInnerR * 0.95f, earInnerG * 0.95f, earInnerB * 0.95f);
+        drawTri(ibx, iby, ibz, otx, oty, otz, midInX, midInY, midInZ, earInnerR, earInnerG, earInnerB);
+        drawTri(ifx, ify, ifz, midInX, midInY, midInZ, obx, oby, obz, earInnerR * 0.90f, earInnerG * 0.90f, earInnerB * 0.90f);
 
         // Outside
-        drawTriangle(obx, oby, obz, midOutX, midOutY, midOutZ, midInX, midInY, midInZ, earOuterR * 0.88f, earOuterG * 0.88f, earOuterB * 0.88f);
-        drawTriangle(midOutX, midOutY, midOutZ, otx, oty, otz, midInX, midInY, midInZ, earOuterR, earOuterG, earOuterB);
+        drawTri(obx, oby, obz, midOutX, midOutY, midOutZ, midInX, midInY, midInZ, earOuterR * 0.88f, earOuterG * 0.88f, earOuterB * 0.88f);
+        drawTri(midOutX, midOutY, midOutZ, otx, oty, otz, midInX, midInY, midInZ, earOuterR, earOuterG, earOuterB);
 
         // Back
-        drawTriangle(obx, oby, obz, backMidX, backMidY, backMidZ, midOutX, midOutY, midOutZ, hairDarkR, hairDarkG, hairDarkB);
-        drawTriangle(midOutX, midOutY, midOutZ, backMidX, backMidY, backMidZ, otx, oty, otz, hairBaseR, hairBaseG, hairBaseB);
-        drawTriangle(ibx, iby, ibz, otx, oty, otz, backMidX, backMidY, backMidZ, hairBaseR * 0.95f, hairBaseG * 0.95f, hairBaseB * 0.95f);
-        drawTriangle(ibx, iby, ibz, backMidX, backMidY, backMidZ, obx, oby, obz, hairDarkR * 0.90f, hairDarkG * 0.90f, hairDarkB * 0.90f);
+        drawTri(obx, oby, obz, backMidX, backMidY, backMidZ, midOutX, midOutY, midOutZ, hairBaseR, hairBaseG, hairBaseB);
+        drawTri(midOutX, midOutY, midOutZ, backMidX, backMidY, backMidZ, otx, oty, otz, hairBaseR, hairBaseG, hairBaseB);
+        drawTri(ibx, iby, ibz, otx, oty, otz, backMidX, backMidY, backMidZ, hairBaseR * 0.95f, hairBaseG * 0.95f, hairBaseB * 0.95f);
+        drawTri(ibx, iby, ibz, backMidX, backMidY, backMidZ, obx, oby, obz, hairBaseR * 0.90f, hairBaseG * 0.90f, hairBaseB * 0.90f);
     }
 
     // Top hair
-    void drawTopknotAndPonytail(GLUquadric* quadric)
+    void drawTopknotAndPonytail(GLUquadricObj* quadric)
     {
         // Band
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.60f, -0.06f);
-            glRotatef(-70.0f, 1.0f, 0.0f, 0.0f);
-            glColor3f(bandR, bandG, bandB);
+            rotateModel(-70.0f, 1.0f, 0.0f, 0.0f);
+            surfaceColor(bandR, bandG, bandB);
+            applyQuadricLight();
             gluCylinder(quadric, 0.16, 0.16, 0.10, 16, 2);
+            applyQuadricLight();
             gluDisk(quadric, 0.10, 0.16, 16, 2);
-        glPopMatrix();
+        popModel();
 
         // Bun
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.68f, -0.08f);
-            glScalef(0.18f, 0.18f, 0.18f);
-            glColor3f(hairLightR, hairLightG, hairLightB);
+            scaleModel(0.18f, 0.18f, 0.18f);
+            surfaceColor(hairBaseR, hairBaseG, hairBaseB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 12, 10);
-        glPopMatrix();
+        popModel();
 
         // Ponytail
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.62f, -0.14f);
-            glRotatef(40.0f, 1.0f, 0.0f, 0.0f);
-            glScalef(0.14f, 0.22f, 0.12f);
-            glColor3f(hairBaseR, hairBaseG, hairBaseB);
+            rotateModel(40.0f, 1.0f, 0.0f, 0.0f);
+            scaleModel(0.14f, 0.22f, 0.12f);
+            surfaceColor(hairBaseR, hairBaseG, hairBaseB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 10, 8);
-        glPopMatrix();
+        popModel();
 
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.38f, -0.28f);
-            glRotatef(25.0f, 1.0f, 0.0f, 0.0f);
-            glScalef(0.13f, 0.28f, 0.11f);
-            glColor3f(hairDarkR, hairDarkG, hairDarkB);
+            rotateModel(25.0f, 1.0f, 0.0f, 0.0f);
+            scaleModel(0.13f, 0.28f, 0.11f);
+            surfaceColor(hairBaseR, hairBaseG, hairBaseB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 10, 8);
-        glPopMatrix();
+        popModel();
 
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.08f, -0.34f);
-            glRotatef(10.0f, 1.0f, 0.0f, 0.0f);
-            glScalef(0.09f, 0.20f, 0.08f);
-            glColor3f(hairBaseR * 0.9f, hairBaseG * 0.9f, hairBaseB * 0.9f);
+            rotateModel(10.0f, 1.0f, 0.0f, 0.0f);
+            scaleModel(0.09f, 0.20f, 0.08f);
+            surfaceColor(hairBaseR * 0.9f, hairBaseG * 0.9f, hairBaseB * 0.9f);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 8, 6);
-        glPopMatrix();
+        popModel();
     }
 
     // Front hair
     void drawHairBangs()
     {
         // Hairline
-        drawTriangle( 0.00f, 0.62f, 0.28f, -0.18f, 0.54f, 0.34f,  0.00f, 0.50f, 0.42f, hairDarkR, hairDarkG, hairDarkB);
-        drawTriangle( 0.00f, 0.62f, 0.28f,  0.00f, 0.50f, 0.42f,  0.18f, 0.54f, 0.34f, hairDarkR, hairDarkG, hairDarkB);
+        drawTri( 0.00f, 0.62f, 0.28f, -0.18f, 0.54f, 0.34f,  0.00f, 0.50f, 0.42f, hairBaseR, hairBaseG, hairBaseB);
+        drawTri( 0.00f, 0.62f, 0.28f,  0.00f, 0.50f, 0.42f,  0.18f, 0.54f, 0.34f, hairBaseR, hairBaseG, hairBaseB);
 
         // Left bang
         drawHairLock( 0.00f, 0.50f, 0.42f,
                      -0.12f, 0.46f, 0.40f,
                      -0.05f, 0.29f, 0.47f,
                      -0.08f, 0.38f, 0.49f,
-                     hairLightR, hairLightG, hairLightB);
+                     hairBaseR, hairBaseG, hairBaseB);
 
         // Right bang
         drawHairLock( 0.12f, 0.46f, 0.40f,
                       0.00f, 0.50f, 0.42f,
                       0.05f, 0.30f, 0.47f,
                       0.08f, 0.39f, 0.49f,
-                      hairLightR * 0.95f, hairLightG * 0.95f, hairLightB * 0.95f);
+                      hairBaseR * 0.95f, hairBaseG * 0.95f, hairBaseB * 0.95f);
 
         drawHairLock(-0.12f, 0.46f, 0.40f,
                      -0.24f, 0.42f, 0.34f,
@@ -587,46 +729,47 @@ void drawSword()
                      -0.34f, 0.30f, 0.26f,
                      -0.38f, 0.08f, 0.33f,
                      -0.36f, 0.20f, 0.36f,
-                     hairLightR, hairLightG, hairLightB);
+                     hairBaseR, hairBaseG, hairBaseB);
 
         drawHairLock(-0.34f, 0.30f, 0.26f,
                      -0.30f, 0.12f, 0.22f,
                      -0.44f, 0.00f, 0.28f,
                      -0.38f, 0.08f, 0.31f,
-                     hairDarkR, hairDarkG, hairDarkB);
+                     hairBaseR, hairBaseG, hairBaseB);
 
         // Right side hair
         drawHairLock( 0.34f, 0.30f, 0.26f,
                       0.24f, 0.42f, 0.34f,
                       0.38f, 0.08f, 0.33f,
                       0.36f, 0.20f, 0.36f,
-                      hairLightR * 0.95f, hairLightG * 0.95f, hairLightB * 0.95f);
+                      hairBaseR * 0.95f, hairBaseG * 0.95f, hairBaseB * 0.95f);
 
         drawHairLock( 0.30f, 0.12f, 0.22f,
                       0.34f, 0.30f, 0.26f,
                       0.44f, 0.00f, 0.28f,
                       0.38f, 0.08f, 0.31f,
-                      hairDarkR * 0.95f, hairDarkG * 0.95f, hairDarkB * 0.95f);
+                      hairBaseR * 0.95f, hairBaseG * 0.95f, hairBaseB * 0.95f);
     }
 
     // Eye and brow
     void drawEyeAndBrow(float sign)
     {
+
         // Brow
         float bInX   = 0.06f * sign, bInY   = 0.25f, bInZ   = 0.485f;
         float bPeakX = 0.14f * sign, bPeakY = 0.27f, bPeakZ = 0.475f;
         float bOutX  = 0.22f * sign, bOutY  = 0.23f, bOutZ  = 0.450f;
         float bThick = 0.024f;
 
-        drawTriangle(bInX,   bInY,          bInZ,
+        drawTri(bInX,   bInY,          bInZ,
                      bPeakX, bPeakY + bThick, bPeakZ,
                      bPeakX, bPeakY,        bPeakZ,
                      browR, browG, browB);
-        drawTriangle(bInX,   bInY,          bInZ,
+        drawTri(bInX,   bInY,          bInZ,
                      bInX,   bInY + bThick * 0.8f, bInZ,
                      bPeakX, bPeakY + bThick, bPeakZ,
                      browR, browG, browB);
-        drawTriangle(bPeakX, bPeakY,        bPeakZ,
+        drawTri(bPeakX, bPeakY,        bPeakZ,
                      bPeakX, bPeakY + bThick, bPeakZ,
                      bOutX,  bOutY,         bOutZ,
                      browR, browG, browB);
@@ -637,11 +780,11 @@ void drawSword()
         float eOutX = 0.22f * sign, eOutY = 0.18f, eOutZ = 0.460f;
         float eBotX = 0.14f * sign, eBotY = 0.12f, eBotZ = 0.490f;
 
-        drawTriangle(eInX,  eInY,  eInZ,
+        drawTri(eInX,  eInY,  eInZ,
                      eTopX, eTopY, eTopZ,
                      eBotX, eBotY, eBotZ,
                      eyeScleraR, eyeScleraG, eyeScleraB);
-        drawTriangle(eTopX, eTopY, eTopZ,
+        drawTri(eTopX, eTopY, eTopZ,
                      eOutX, eOutY, eOutZ,
                      eBotX, eBotY, eBotZ,
                      eyeScleraR, eyeScleraG, eyeScleraB);
@@ -652,11 +795,11 @@ void drawSword()
         float iOutX = 0.18f * sign, iOutY = 0.170f, iOutZ = 0.480f;
         float iBotX = 0.14f * sign, iBotY = 0.125f, iBotZ = 0.494f;
 
-        drawTriangle(iInX,  iInY,  iInZ,
+        drawTri(iInX,  iInY,  iInZ,
                      iTopX, iTopY, iTopZ,
                      iBotX, iBotY, iBotZ,
                      eyeIrisR, eyeIrisG, eyeIrisB);
-        drawTriangle(iTopX, iTopY, iTopZ,
+        drawTri(iTopX, iTopY, iTopZ,
                      iOutX, iOutY, iOutZ,
                      iBotX, iBotY, iBotZ,
                      eyeIrisR, eyeIrisG, eyeIrisB);
@@ -667,59 +810,60 @@ void drawSword()
         float pOutX = 0.16f * sign, pOutY = 0.17f, pOutZ = 0.488f;
         float pBotX = 0.14f * sign, pBotY = 0.15f, pBotZ = 0.497f;
 
-        drawTriangle(pInX,  pInY,  pInZ,
+        drawTri(pInX,  pInY,  pInZ,
                      pTopX, pTopY, pTopZ,
                      pBotX, pBotY, pBotZ,
                      eyePupilR, eyePupilG, eyePupilB);
-        drawTriangle(pTopX, pTopY, pTopZ,
+        drawTri(pTopX, pTopY, pTopZ,
                      pOutX, pOutY, pOutZ,
                      pBotX, pBotY, pBotZ,
                      eyePupilR, eyePupilG, eyePupilB);
 
         // Highlight
         float hx = 0.13f * sign, hy = 0.195f, hz = 0.499f;
-        drawTriangle(hx, hy, hz,
+        drawTri(hx, hy, hz,
                      hx + 0.02f * sign, hy, hz,
                      hx, hy + 0.02f, hz,
                      1.0f, 1.0f, 1.0f);
 
         // Eyelash
         float lashH = 0.025f;
-        drawTriangle(eInX,  eInY,         eInZ,
+        drawTri(eInX,  eInY,         eInZ,
                      eTopX, eTopY + lashH, eTopZ,
                      eTopX, eTopY,        eTopZ,
                      eyeLashR, eyeLashG, eyeLashB);
-        drawTriangle(eInX,  eInY,         eInZ,
+        drawTri(eInX,  eInY,         eInZ,
                      eInX,  eInY + lashH * 0.7f, eInZ,
                      eTopX, eTopY + lashH, eTopZ,
                      eyeLashR, eyeLashG, eyeLashB);
-        drawTriangle(eTopX, eTopY,        eTopZ,
+        drawTri(eTopX, eTopY,        eTopZ,
                      eTopX, eTopY + lashH, eTopZ,
                      eOutX + 0.02f * sign, eOutY + lashH * 0.8f, eOutZ,
                      eyeLashR, eyeLashG, eyeLashB);
-        drawTriangle(eTopX, eTopY,        eTopZ,
+        drawTri(eTopX, eTopY,        eTopZ,
                      eOutX + 0.02f * sign, eOutY + lashH * 0.8f, eOutZ,
                      eOutX, eOutY,        eOutZ,
                      eyeLashR, eyeLashG, eyeLashB);
 
         // Cheek marks
-        drawTriangle(0.23f * sign, 0.11f, 0.44f,
+        drawTri(0.23f * sign, 0.11f, 0.44f,
                      0.31f * sign, 0.10f, 0.39f,
                      0.23f * sign, 0.09f, 0.44f,
                      whiskerR, whiskerG, whiskerB);
-        drawTriangle(0.31f * sign, 0.10f, 0.39f,
+        drawTri(0.31f * sign, 0.10f, 0.39f,
                      0.31f * sign, 0.08f, 0.39f,
                      0.23f * sign, 0.09f, 0.44f,
                      whiskerR, whiskerG, whiskerB);
 
-        drawTriangle(0.21f * sign, 0.065f, 0.44f,
+        drawTri(0.21f * sign, 0.065f, 0.44f,
                      0.29f * sign, 0.050f, 0.39f,
                      0.21f * sign, 0.045f, 0.44f,
                      whiskerR, whiskerG, whiskerB);
-        drawTriangle(0.29f * sign, 0.050f, 0.39f,
+        drawTri(0.29f * sign, 0.050f, 0.39f,
                      0.29f * sign, 0.030f, 0.39f,
                      0.21f * sign, 0.045f, 0.44f,
                      whiskerR, whiskerG, whiskerB);
+
     }
 
     // Face details
@@ -729,44 +873,37 @@ void drawSword()
         drawEyeAndBrow(-1.0f);
 
         // Nose
-        drawTriangle(0.00f, 0.22f, 0.490f, -0.04f, 0.12f, 0.495f, 0.00f, 0.10f, 0.525f, skinR * 0.99f, skinG * 0.99f, skinB * 0.99f);
-        drawTriangle(0.00f, 0.22f, 0.490f,  0.00f, 0.10f, 0.525f, 0.04f, 0.12f, 0.495f, skinR * 0.99f, skinG * 0.99f, skinB * 0.99f);
+        drawTri(0.00f, 0.22f, 0.490f, -0.04f, 0.12f, 0.495f, 0.00f, 0.10f, 0.525f, skinR * 0.99f, skinG * 0.99f, skinB * 0.99f);
+        drawTri(0.00f, 0.22f, 0.490f,  0.00f, 0.10f, 0.525f, 0.04f, 0.12f, 0.495f, skinR * 0.99f, skinG * 0.99f, skinB * 0.99f);
 
-        drawTriangle( 0.00f,  0.10f,  0.528f,
+        drawTri( 0.00f,  0.10f,  0.528f,
                      -0.035f, 0.078f, 0.518f,
                       0.035f, 0.078f, 0.518f,
                       noseR, noseG, noseB);
-        drawTriangle( 0.00f,  0.070f, 0.515f,
+        drawTri( 0.00f,  0.070f, 0.515f,
                       0.035f, 0.078f, 0.518f,
                      -0.035f, 0.078f, 0.518f,
                       noseR * 0.85f, noseG * 0.85f, noseB * 0.85f);
 
         // Mouth
-        drawTriangle(-0.065f, 0.025f, 0.495f,
+        drawTri(-0.065f, 0.025f, 0.495f,
                       0.065f, 0.025f, 0.495f,
                       0.000f, 0.012f, 0.498f,
                       mouthR, mouthG, mouthB);
-        drawTriangle(-0.035f, 0.005f, 0.490f,
+        drawTri(-0.035f, 0.005f, 0.490f,
                       0.035f, 0.005f, 0.490f,
                       0.000f, -0.010f, 0.485f,
-                      skinShadowR, skinShadowG, skinShadowB);
-    }
-
-    // Wireframe
-    void renderHeadBaseWireframe(GLUquadric* quadric)
-    {
-        drawWatertightHeadBase(quadric);
-        drawHairBangs();
-        drawFacetedEar( 1.0f);
-        drawFacetedEar(-1.0f);
-        drawTopknotAndPonytail(quadric);
+                      skinR, skinG, skinB);
     }
 
     // Head
-    void renderHeadGeometry(GLUquadric* quadric)
+    void renderHeadGeometry(GLUquadricObj* quadric)
     {
+        drawHairBase(quadric);
+        setFaceShading(true);
         drawWatertightHeadBase(quadric);
         drawFacialFeatures();
+        setFaceShading(false);
         drawHairBangs();
         drawFacetedEar( 1.0f);
         drawFacetedEar(-1.0f);
@@ -774,56 +911,20 @@ void drawSword()
     }
 void drawHead()
 {
-    GLUquadric* quadric = gluNewQuadric();
+    GLUquadricObj* quadric = gluNewQuadric();
     if (quadric == NULL) {
         return;
     }
 
-    const GLboolean lightingWasEnabled = glIsEnabled(GL_LIGHTING);
-    const GLboolean normalizeWasEnabled = glIsEnabled(GL_NORMALIZE);
-    GLint previousShadeModel = GL_SMOOTH;
-    glGetIntegerv(GL_SHADE_MODEL, &previousShadeModel);
-
-    glDisable(GL_LIGHTING);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_NORMALIZE);
-    glShadeModel(GL_SMOOTH);
-    gluQuadricNormals(quadric, GLU_SMOOTH);
-
-    glPushMatrix();
+    pushModel();
         glTranslatef(0.0f, -0.25f, 0.0f);
-        glScalef(0.55f, 0.55f, 0.55f);
+        scaleModel(0.55f, 0.55f, 0.55f);
 
-        // Solid
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(1.0f, 1.0f);
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         renderHeadGeometry(quadric);
-        glDisable(GL_POLYGON_OFFSET_FILL);
 
-        // Lines
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        glLineWidth(1.6f);
-        glColor3f(lineR, lineG, lineB);
-        renderHeadBaseWireframe(quadric);
-
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glPopMatrix();
+    popModel();
 
     gluDeleteQuadric(quadric);
-
-    if (lightingWasEnabled) {
-        glEnable(GL_LIGHTING);
-    }
-    else {
-        glDisable(GL_LIGHTING);
-    }
-
-    if (!normalizeWasEnabled) {
-        glDisable(GL_NORMALIZE);
-    }
-
-    glShadeModel(previousShadeModel);
 }
 
 
@@ -833,25 +934,16 @@ void drawHead()
 
     // Inner White Shirt & Pleated Under-Robe
     const float innerWhiteR    = 0.94f, innerWhiteG    = 0.95f, innerWhiteB    = 0.97f;
-    const float innerWhiteHiR  = 0.98f, innerWhiteHiG  = 0.99f, innerWhiteHiB  = 1.00f;
-    const float innerWhiteDarkR= 0.82f, innerWhiteDarkG= 0.85f, innerWhiteDarkB= 0.89f;
 
     // Teal Outer Vest & Robe Flaps
     const float robeTealR      = 0.18f, robeTealG      = 0.54f, robeTealB      = 0.52f;
-    const float robeTealLightR = 0.24f, robeTealLightG = 0.62f, robeTealLightB = 0.60f;
-    const float robeTealDarkR  = 0.12f, robeTealDarkG  = 0.40f, robeTealDarkB  = 0.38f;
-    const float robeTealDeepR  = 0.08f, robeTealDeepG  = 0.32f, robeTealDeepB  = 0.30f;
 
     // Red Collar Sash / Trim
     const float redTrimR       = 0.78f, redTrimG       = 0.20f, redTrimB       = 0.18f;
-    const float redTrimLightR  = 0.86f, redTrimLightG  = 0.26f, redTrimLightB  = 0.22f;
-    const float redTrimDarkR   = 0.60f, redTrimDarkG   = 0.14f, redTrimDarkB   = 0.12f;
 
     // Leather Belt & Gold Buckle
     const float leatherR       = 0.36f, leatherG       = 0.20f, leatherB       = 0.12f;
-    const float leatherDarkR   = 0.26f, leatherDarkG   = 0.14f, leatherDarkB   = 0.08f;
     const float goldR          = 0.88f, goldG          = 0.72f, goldB          = 0.28f;
-    const float goldDarkR      = 0.68f, goldDarkG      = 0.52f, goldDarkB      = 0.16f;
 
     // Tabard Hanging Sash
     const float tabardTealR    = 0.14f, tabardTealG    = 0.48f, tabardTealB    = 0.46f;
@@ -859,25 +951,7 @@ void drawHead()
 
     // Fox Tail
     const float tailOrangeR    = 0.88f, tailOrangeG    = 0.46f, tailOrangeB    = 0.16f;
-    const float tailDarkR      = 0.74f, tailDarkG      = 0.36f, tailDarkB      = 0.10f;
     const float tailWhiteR     = 0.95f, tailWhiteG     = 0.92f, tailWhiteB     = 0.88f;
-
-    // Wireframe Line Color
-    const float bodyLineR = 0.12f, bodyLineG = 0.10f, bodyLineB = 0.08f;
-
-    // Base primitive: Colored triangle
-    void drawTri(float x1, float y1, float z1,
-                 float x2, float y2, float z2,
-                 float x3, float y3, float z3,
-                 float r, float g, float b)
-    {
-        glColor3f(r, g, b);
-        glBegin(GL_TRIANGLES);
-            glVertex3f(x1, y1, z1);
-            glVertex3f(x2, y2, z2);
-            glVertex3f(x3, y3, z3);
-        glEnd();
-    }
 
     // Split 1 Triangle into 3 Triangles with a raised/depressed 3D apex
     // (center point has custom offset dx, dy, dz to create convex/concave relief)
@@ -891,9 +965,9 @@ void drawHead()
         float cy = (y1 + y2 + y3) / 3.0f + offY;
         float cz = (z1 + z2 + z3) / 3.0f + offZ;
 
-        drawTri(x1, y1, z1, x2, y2, z2, cx, cy, cz, r * 1.06f, g * 1.06f, b * 1.06f);
-        drawTri(x2, y2, z2, x3, y3, z3, cx, cy, cz, r * 0.94f, g * 0.94f, b * 0.94f);
-        drawTri(x3, y3, z3, x1, y1, z1, cx, cy, cz, r * 0.86f, g * 0.86f, b * 0.86f);
+        drawTri(x1, y1, z1, x2, y2, z2, cx, cy, cz, r, g, b);
+        drawTri(x2, y2, z2, x3, y3, z3, cx, cy, cz, r, g, b);
+        drawTri(x3, y3, z3, x1, y1, z1, cx, cy, cz, r, g, b);
     }
 
     // Split 1 Quad into 4 Triangles with an extruded/recessed 3D center pyramid apex
@@ -909,10 +983,10 @@ void drawHead()
         float cy = (y1 + y2 + y3 + y4) * 0.25f + offY;
         float cz = (z1 + z2 + z3 + z4) * 0.25f + offZ;
 
-        drawTri(x1, y1, z1, x2, y2, z2, cx, cy, cz, r * 1.08f, g * 1.08f, b * 1.08f);
-        drawTri(x2, y2, z2, x3, y3, z3, cx, cy, cz, r * 0.96f, g * 0.96f, b * 0.96f);
-        drawTri(x3, y3, z3, x4, y4, z4, cx, cy, cz, r * 0.88f, g * 0.88f, b * 0.88f);
-        drawTri(x4, y4, z4, x1, y1, z1, cx, cy, cz, r * 1.02f, g * 1.02f, b * 1.02f);
+        drawTri(x1, y1, z1, x2, y2, z2, cx, cy, cz, r, g, b);
+        drawTri(x2, y2, z2, x3, y3, z3, cx, cy, cz, r, g, b);
+        drawTri(x3, y3, z3, x4, y4, z4, cx, cy, cz, r, g, b);
+        drawTri(x4, y4, z4, x1, y1, z1, cx, cy, cz, r, g, b);
     }
 
     // 1. COLLAR & INNER V-NECK (Cleanly closed, zero hidden internal cylinders)
@@ -943,14 +1017,14 @@ void drawHead()
                         0.00f, 0.66f, 0.155f,
                         0.16f, 0.66f, 0.140f,
                         0.0f, 0.0f, 0.012f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         // Subdivided Red Crossing Lapel (Split into 6 3D faceted triangles)
         drawTriRelief3( 0.08f, 0.66f, 0.152f,
                         0.16f, 0.66f, 0.140f,
                         0.08f, 0.48f, 0.195f,
                         0.005f, 0.0f, 0.010f,
-                        redTrimLightR, redTrimLightG, redTrimLightB);
+                        redTrimR, redTrimG, redTrimB);
 
         drawTriRelief3( 0.08f, 0.48f, 0.195f,
                         0.16f, 0.66f, 0.140f,
@@ -968,20 +1042,20 @@ void drawHead()
                        -0.32f, 0.58f, 0.100f,
                         0.00f, 0.50f, 0.190f,
                         -0.01f, 0.01f, 0.018f,
-                        robeTealLightR * 1.05f, robeTealLightG * 1.05f, robeTealLightB * 1.05f);
+                        robeTealR * 1.05f, robeTealG * 1.05f, robeTealB * 1.05f);
 
         // Front-left shoulder cap: joins the neck-front edge to the outer shoulder.
         drawTriRelief3(-0.16f, 0.66f, 0.140f,
                        -0.50f, 0.62f, 0.000f,
                        -0.32f, 0.58f, 0.100f,
                        -0.010f, 0.0f, 0.020f,
-                       robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                       robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.32f, 0.58f, 0.100f,
                        -0.50f, 0.62f, 0.000f,
                        -0.20f, 0.42f, 0.245f,
                         -0.015f, 0.01f, 0.020f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.32f, 0.58f, 0.100f,
                        -0.20f, 0.42f, 0.245f,
@@ -1000,27 +1074,27 @@ void drawHead()
                        -0.50f, 0.62f, 0.000f,
                        -0.42f, 0.34f, 0.140f,
                        -0.010f, 0.0f, 0.018f,
-                       robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                       robeTealR, robeTealG, robeTealB);
 
         // Right Clavicle & Shoulder Lapel
         drawTriRelief3( 0.16f, 0.66f, 0.140f,
                         0.00f, 0.50f, 0.190f,
                         0.32f, 0.58f, 0.100f,
                         0.01f, 0.01f, 0.018f,
-                        robeTealLightR * 1.05f, robeTealLightG * 1.05f, robeTealLightB * 1.05f);
+                        robeTealR * 1.05f, robeTealG * 1.05f, robeTealB * 1.05f);
 
         // Front-right shoulder cap: mirrored neck-to-outer-shoulder closure.
         drawTriRelief3( 0.16f, 0.66f, 0.140f,
                         0.32f, 0.58f, 0.100f,
                         0.50f, 0.62f, 0.000f,
                          0.010f, 0.0f, 0.020f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.32f, 0.58f, 0.100f,
                         0.20f, 0.42f, 0.245f,
                         0.50f, 0.62f, 0.000f,
                         0.015f, 0.01f, 0.020f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.32f, 0.58f, 0.100f,
                         0.00f, 0.50f, 0.190f,
@@ -1039,44 +1113,44 @@ void drawHead()
                         0.42f, 0.34f, 0.140f,
                         0.50f, 0.62f, 0.000f,
                          0.010f, 0.0f, 0.018f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         // --- B. STERNUM CENTRAL DIAMOND (Subdivided into faceted starburst peaks) ---
         drawTriRelief3( 0.00f, 0.50f, 0.190f,
                        -0.20f, 0.42f, 0.245f,
                         0.00f, 0.34f, 0.250f,
                         -0.005f, 0.0f, 0.025f,
-                        robeTealLightR * 1.1f, robeTealLightG * 1.1f, robeTealLightB * 1.1f);
+                        robeTealR * 1.1f, robeTealG * 1.1f, robeTealB * 1.1f);
 
         drawTriRelief3( 0.00f, 0.50f, 0.190f,
                         0.00f, 0.34f, 0.250f,
                         0.20f, 0.42f, 0.245f,
                         0.005f, 0.0f, 0.025f,
-                        robeTealLightR * 1.1f, robeTealLightG * 1.1f, robeTealLightB * 1.1f);
+                        robeTealR * 1.1f, robeTealG * 1.1f, robeTealB * 1.1f);
 
         drawTriRelief3(-0.20f, 0.42f, 0.245f,
                        -0.18f, 0.34f, 0.220f,
                         0.00f, 0.34f, 0.250f,
                         -0.008f, 0.0f, 0.018f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.20f, 0.42f, 0.245f,
                         0.00f, 0.34f, 0.250f,
                         0.18f, 0.34f, 0.220f,
                         0.008f, 0.0f, 0.018f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.42f, 0.34f, 0.140f,
                        -0.18f, 0.34f, 0.220f,
                        -0.20f, 0.42f, 0.245f,
                         -0.015f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.42f, 0.34f, 0.140f,
                         0.20f, 0.42f, 0.245f,
                         0.18f, 0.34f, 0.220f,
                         0.015f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         // --- C. ABDOMEN CORRUGATED RELIEF FOLDS ---
         drawTriRelief3( 0.00f, 0.34f, 0.250f,
@@ -1108,25 +1182,25 @@ void drawHead()
                        -0.10f, 0.24f, 0.235f,
                         0.00f, 0.14f, 0.200f,
                         0.0f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.00f, 0.24f, 0.240f,
                         0.00f, 0.14f, 0.200f,
                         0.10f, 0.24f, 0.235f,
                         0.0f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.10f, 0.24f, 0.235f,
                        -0.18f, 0.14f, 0.180f,
                         0.00f, 0.14f, 0.200f,
                         -0.005f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.10f, 0.24f, 0.235f,
                         0.00f, 0.14f, 0.200f,
                         0.18f, 0.14f, 0.180f,
                         0.005f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.18f, 0.34f, 0.220f,
                        -0.18f, 0.14f, 0.180f,
@@ -1144,66 +1218,66 @@ void drawHead()
                        -0.34f, 0.14f, 0.100f,
                        -0.18f, 0.14f, 0.180f,
                         -0.012f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.18f, 0.34f, 0.220f,
                         0.18f, 0.14f, 0.180f,
                         0.34f, 0.14f, 0.100f,
                         0.012f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.42f, 0.34f, 0.140f,
                        -0.34f, 0.14f, 0.100f,
                        -0.18f, 0.34f, 0.220f,
                         -0.015f, 0.0f, 0.012f,
-                        robeTealDeepR, robeTealDeepG, robeTealDeepB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.42f, 0.34f, 0.140f,
                         0.18f, 0.34f, 0.220f,
                         0.34f, 0.14f, 0.100f,
                         0.015f, 0.0f, 0.012f,
-                        robeTealDeepR, robeTealDeepG, robeTealDeepB);
+                        robeTealR, robeTealG, robeTealB);
 
         // --- D. SHOULDER TOPS & FLANKS ---
-        drawTriRelief3(-0.16f, 0.66f, 0.140f, -0.16f, 0.66f, -0.140f, -0.34f, 0.64f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealLightR, robeTealLightG, robeTealLightB);
-        drawTriRelief3(-0.16f, 0.66f, -0.140f, -0.50f, 0.62f,  0.000f, -0.34f, 0.64f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealLightR * 0.95f, robeTealLightG * 0.95f, robeTealLightB * 0.95f);
-        drawTriRelief3(-0.16f, 0.66f,  0.140f, -0.34f, 0.64f,  0.000f, -0.50f, 0.62f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealLightR, robeTealLightG, robeTealLightB);
+        drawTriRelief3(-0.16f, 0.66f, 0.140f, -0.16f, 0.66f, -0.140f, -0.34f, 0.64f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3(-0.16f, 0.66f, -0.140f, -0.50f, 0.62f,  0.000f, -0.34f, 0.64f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealR * 0.95f, robeTealG * 0.95f, robeTealB * 0.95f);
+        drawTriRelief3(-0.16f, 0.66f,  0.140f, -0.34f, 0.64f,  0.000f, -0.50f, 0.62f, 0.000f, 0.0f, 0.01f, 0.0f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3( 0.16f, 0.66f, 0.140f,  0.34f, 0.64f,  0.000f,  0.16f, 0.66f, -0.140f, 0.0f, 0.01f, 0.0f, robeTealLightR, robeTealLightG, robeTealLightB);
-        drawTriRelief3( 0.16f, 0.66f, -0.140f,  0.34f, 0.64f,  0.000f,  0.50f, 0.62f,  0.000f, 0.0f, 0.01f, 0.0f, robeTealLightR * 0.95f, robeTealLightG * 0.95f, robeTealLightB * 0.95f);
-        drawTriRelief3( 0.16f, 0.66f,  0.140f,  0.50f, 0.62f,  0.000f,  0.34f, 0.64f,  0.000f, 0.0f, 0.01f, 0.0f, robeTealLightR, robeTealLightG, robeTealLightB);
+        drawTriRelief3( 0.16f, 0.66f, 0.140f,  0.34f, 0.64f,  0.000f,  0.16f, 0.66f, -0.140f, 0.0f, 0.01f, 0.0f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.16f, 0.66f, -0.140f,  0.34f, 0.64f,  0.000f,  0.50f, 0.62f,  0.000f, 0.0f, 0.01f, 0.0f, robeTealR * 0.95f, robeTealG * 0.95f, robeTealB * 0.95f);
+        drawTriRelief3( 0.16f, 0.66f,  0.140f,  0.50f, 0.62f,  0.000f,  0.34f, 0.64f,  0.000f, 0.0f, 0.01f, 0.0f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.50f, 0.62f, 0.000f, -0.34f, 0.34f, -0.060f, -0.42f, 0.34f, 0.140f, -0.01f, 0.0f, 0.0f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
-        drawTriRelief3( 0.50f, 0.62f, 0.000f,  0.42f, 0.34f, 0.140f,   0.34f, 0.34f, -0.060f,  0.01f, 0.0f, 0.0f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
+        drawTriRelief3(-0.50f, 0.62f, 0.000f, -0.34f, 0.34f, -0.060f, -0.42f, 0.34f, 0.140f, -0.01f, 0.0f, 0.0f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.50f, 0.62f, 0.000f,  0.42f, 0.34f, 0.140f,   0.34f, 0.34f, -0.060f,  0.01f, 0.0f, 0.0f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.42f, 0.34f, 0.140f, -0.34f, 0.34f, -0.060f, -0.34f, 0.14f, 0.100f, -0.01f, 0.0f, 0.0f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
-        drawTriRelief3(-0.34f, 0.34f, -0.060f, -0.30f, 0.14f, -0.080f, -0.34f, 0.14f, 0.100f, -0.01f, 0.0f, 0.0f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3(-0.42f, 0.34f, 0.140f, -0.34f, 0.34f, -0.060f, -0.34f, 0.14f, 0.100f, -0.01f, 0.0f, 0.0f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3(-0.34f, 0.34f, -0.060f, -0.30f, 0.14f, -0.080f, -0.34f, 0.14f, 0.100f, -0.01f, 0.0f, 0.0f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3( 0.42f, 0.34f, 0.140f,  0.34f, 0.14f, 0.100f,   0.34f, 0.34f, -0.060f,  0.01f, 0.0f, 0.0f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
-        drawTri( 0.34f, 0.34f, -0.060f,  0.34f, 0.14f, 0.100f,   0.30f, 0.14f, -0.080f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3( 0.42f, 0.34f, 0.140f,  0.34f, 0.14f, 0.100f,   0.34f, 0.34f, -0.060f,  0.01f, 0.0f, 0.0f, robeTealR, robeTealG, robeTealB);
+        drawTri( 0.34f, 0.34f, -0.060f,  0.34f, 0.14f, 0.100f,   0.30f, 0.14f, -0.080f, robeTealR, robeTealG, robeTealB);
 
         // --- E. BACK TORSO (Subdivided outward towards the back: -Z direction) ---
         // Rear facing facets must extrude outwards in -Z (e.g. -0.012f) so they don't poke forward into the body
-        drawTriRelief3(-0.16f, 0.66f, -0.140f,  0.00f, 0.66f, -0.155f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.015f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
-        drawTriRelief3( 0.00f, 0.66f, -0.155f,  0.16f, 0.66f, -0.140f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.015f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
+        drawTriRelief3(-0.16f, 0.66f, -0.140f,  0.00f, 0.66f, -0.155f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.015f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.00f, 0.66f, -0.155f,  0.16f, 0.66f, -0.140f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.015f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.16f, 0.66f, -0.140f,  0.00f, 0.34f, -0.160f, -0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.012f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
-        drawTriRelief3( 0.16f, 0.66f, -0.140f,  0.34f, 0.34f, -0.060f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.012f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3(-0.16f, 0.66f, -0.140f,  0.00f, 0.34f, -0.160f, -0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.012f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.16f, 0.66f, -0.140f,  0.34f, 0.34f, -0.060f,  0.00f, 0.34f, -0.160f, 0.0f, 0.0f, -0.012f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.50f, 0.62f,  0.000f, -0.16f, 0.66f, -0.140f, -0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.010f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
-        drawTriRelief3( 0.50f, 0.62f,  0.000f,  0.34f, 0.34f, -0.060f,  0.16f, 0.66f, -0.140f, 0.0f, 0.0f, -0.010f, robeTealDarkR, robeTealDarkG, robeTealDarkB);
+        drawTriRelief3(-0.50f, 0.62f,  0.000f, -0.16f, 0.66f, -0.140f, -0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.50f, 0.62f,  0.000f,  0.34f, 0.34f, -0.060f,  0.16f, 0.66f, -0.140f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3( 0.00f, 0.34f, -0.160f, -0.18f, 0.24f, -0.150f,  0.00f, 0.14f, -0.140f, 0.0f, 0.0f, -0.012f, robeTealDarkR * 0.9f, robeTealDarkG * 0.9f, robeTealDarkB * 0.9f);
-        drawTriRelief3( 0.00f, 0.34f, -0.160f,  0.00f, 0.14f, -0.140f,  0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.012f, robeTealDarkR * 0.9f, robeTealDarkG * 0.9f, robeTealDarkB * 0.9f);
+        drawTriRelief3( 0.00f, 0.34f, -0.160f, -0.18f, 0.24f, -0.150f,  0.00f, 0.14f, -0.140f, 0.0f, 0.0f, -0.012f, robeTealR * 0.9f, robeTealG * 0.9f, robeTealB * 0.9f);
+        drawTriRelief3( 0.00f, 0.34f, -0.160f,  0.00f, 0.14f, -0.140f,  0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.012f, robeTealR * 0.9f, robeTealG * 0.9f, robeTealB * 0.9f);
 
-        drawTriRelief3( 0.00f, 0.34f, -0.160f, -0.34f, 0.34f, -0.060f, -0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.010f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
-        drawTriRelief3( 0.00f, 0.34f, -0.160f,  0.18f, 0.24f, -0.150f,  0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.010f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3( 0.00f, 0.34f, -0.160f, -0.34f, 0.34f, -0.060f, -0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.00f, 0.34f, -0.160f,  0.18f, 0.24f, -0.150f,  0.34f, 0.34f, -0.060f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.18f, 0.24f, -0.150f, -0.30f, 0.14f, -0.080f,  0.00f, 0.14f, -0.140f, 0.0f, 0.0f, -0.010f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
-        drawTriRelief3( 0.18f, 0.24f, -0.150f,  0.00f, 0.14f, -0.140f,  0.30f, 0.14f, -0.080f, 0.0f, 0.0f, -0.010f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3(-0.18f, 0.24f, -0.150f, -0.30f, 0.14f, -0.080f,  0.00f, 0.14f, -0.140f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
+        drawTriRelief3( 0.18f, 0.24f, -0.150f,  0.00f, 0.14f, -0.140f,  0.30f, 0.14f, -0.080f, 0.0f, 0.0f, -0.010f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3(-0.34f, 0.34f, -0.060f, -0.30f, 0.14f, -0.080f, -0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.008f, robeTealDarkR * 0.85f, robeTealDarkG * 0.85f, robeTealDarkB * 0.85f);
-        drawTriRelief3( 0.34f, 0.34f, -0.060f,  0.18f, 0.24f, -0.150f,  0.30f, 0.14f, -0.080f, 0.0f, 0.0f, -0.008f, robeTealDarkR * 0.85f, robeTealDarkG * 0.85f, robeTealDarkB * 0.85f);
+        drawTriRelief3(-0.34f, 0.34f, -0.060f, -0.30f, 0.14f, -0.080f, -0.18f, 0.24f, -0.150f, 0.0f, 0.0f, -0.008f, robeTealR * 0.85f, robeTealG * 0.85f, robeTealB * 0.85f);
+        drawTriRelief3( 0.34f, 0.34f, -0.060f,  0.18f, 0.24f, -0.150f,  0.30f, 0.14f, -0.080f, 0.0f, 0.0f, -0.008f, robeTealR * 0.85f, robeTealG * 0.85f, robeTealB * 0.85f);
     }
 
     // ==============================================================
@@ -1216,7 +1290,7 @@ void drawHead()
         drawTri(-0.18f, 0.14f, 0.180f,  0.18f, 0.14f, 0.180f,  0.00f, midY, 0.190f, leatherR * 1.05f, leatherG * 1.05f, leatherB * 1.05f);
         drawTri(-0.18f, 0.14f, 0.180f,  0.00f, midY, 0.190f, -0.18f, 0.02f, 0.180f, leatherR, leatherG, leatherB);
         drawTri( 0.18f, 0.14f, 0.180f,  0.18f, 0.02f, 0.180f,  0.00f, midY, 0.190f, leatherR, leatherG, leatherB);
-        drawTri(-0.18f, 0.02f, 0.180f,  0.00f, midY, 0.190f,  0.18f, 0.02f, 0.180f, leatherDarkR, leatherDarkG, leatherDarkB);
+        drawTri(-0.18f, 0.02f, 0.180f,  0.00f, midY, 0.190f,  0.18f, 0.02f, 0.180f, leatherR, leatherG, leatherB);
 
         // Front-to-Side transitions: 4-tri pyramid bevels
         drawQuadPyramid4(-0.34f, 0.14f, 0.100f, -0.18f, 0.14f, 0.180f,
@@ -1271,13 +1345,13 @@ void drawHead()
         drawQuadPyramid4(-0.07f, 0.138f, 0.195f,  0.07f, 0.138f, 0.195f,
                           0.07f, 0.022f, 0.195f, -0.07f, 0.022f, 0.195f,
                           0.0f, 0.0f, -0.006f,
-                          goldDarkR, goldDarkG, goldDarkB);
+                          goldR, goldG, goldB);
     }
 
     // ==============================================================
     // 4. SUBDIVIDED WATERTIGHT ROBE SKIRT (Multifaceted 3D Origami Flaps & Pleats)
     // ==============================================================
-    void drawWatertightRobeSkirt(GLUquadric* quadric)
+    void drawWatertightRobeSkirt()
     {
         // --- A. INNER WHITE PLEATED SKIRT (Subdivided into 3D undulating pleat valleys & ridges) ---
         // Upper Tier Pleats (y = 0.02 to -0.34)
@@ -1291,13 +1365,13 @@ void drawHead()
                         0.00f, -0.34f, 0.205f,
                         0.10f, -0.34f, 0.225f,
                         0.005f, 0.0f, 0.015f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3(-0.18f,  0.02f, 0.180f,
                        -0.20f, -0.34f, 0.200f,
                        -0.10f, -0.34f, 0.225f,
                         -0.010f, 0.0f, 0.012f,
-                        innerWhiteDarkR, innerWhiteDarkG, innerWhiteDarkB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3(-0.18f,  0.02f, 0.180f,
                        -0.10f, -0.34f, 0.225f,
@@ -1309,13 +1383,13 @@ void drawHead()
                         0.00f,  0.02f, 0.180f,
                         0.10f, -0.34f, 0.225f,
                         0.005f, 0.0f, 0.014f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3( 0.18f,  0.02f, 0.180f,
                         0.10f, -0.34f, 0.225f,
                         0.20f, -0.34f, 0.200f,
                         0.010f, 0.0f, 0.012f,
-                        innerWhiteDarkR, innerWhiteDarkG, innerWhiteDarkB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         // Lower Tier Pleats (y = -0.34 to -0.70)
         drawTriRelief3( 0.00f, -0.34f, 0.205f,
@@ -1328,25 +1402,25 @@ void drawHead()
                        -0.11f, -0.70f, 0.240f,
                         0.00f, -0.70f, 0.220f,
                         0.0f, 0.0f, 0.012f,
-                        innerWhiteDarkR, innerWhiteDarkG, innerWhiteDarkB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3( 0.00f, -0.34f, 0.205f,
                         0.00f, -0.70f, 0.220f,
                         0.11f, -0.70f, 0.240f,
                         0.0f, 0.0f, 0.012f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3( 0.00f, -0.34f, 0.205f,
                         0.11f, -0.70f, 0.240f,
                         0.10f, -0.34f, 0.225f,
                         0.006f, 0.0f, 0.018f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3(-0.10f, -0.34f, 0.225f,
                        -0.20f, -0.34f, 0.200f,
                        -0.22f, -0.70f, 0.220f,
                         -0.012f, 0.0f, 0.015f,
-                        innerWhiteDarkR, innerWhiteDarkG, innerWhiteDarkB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3(-0.10f, -0.34f, 0.225f,
                        -0.22f, -0.70f, 0.220f,
@@ -1358,13 +1432,13 @@ void drawHead()
                         0.11f, -0.70f, 0.240f,
                         0.22f, -0.70f, 0.220f,
                         0.008f, 0.0f, 0.018f,
-                        innerWhiteHiR, innerWhiteHiG, innerWhiteHiB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         drawTriRelief3( 0.10f, -0.34f, 0.225f,
                         0.22f, -0.70f, 0.220f,
                         0.20f, -0.34f, 0.200f,
                         0.012f, 0.0f, 0.015f,
-                        innerWhiteDarkR, innerWhiteDarkG, innerWhiteDarkB);
+                        innerWhiteR, innerWhiteG, innerWhiteB);
 
         // --- B. TEAL FLAP COATS (Flared 3D origami wings subdivided into 3-triangle facets) ---
         // Left Flap
@@ -1378,19 +1452,19 @@ void drawHead()
                        -0.54f, -0.42f, 0.140f,
                        -0.36f, -0.36f, 0.190f,
                         -0.025f, 0.0f, 0.025f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.18f,  0.02f, 0.180f,
                        -0.34f,  0.02f, 0.100f,
                        -0.54f, -0.42f, 0.140f,
                         -0.020f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.54f, -0.42f, 0.140f,
                        -0.42f, -0.70f, 0.100f,
                        -0.36f, -0.36f, 0.190f,
                         -0.022f, 0.0f, 0.018f,
-                        robeTealLightR * 0.95f, robeTealLightG * 0.95f, robeTealLightB * 0.95f);
+                        robeTealR * 0.95f, robeTealG * 0.95f, robeTealB * 0.95f);
 
         drawTriRelief3(-0.36f, -0.36f, 0.190f,
                        -0.42f, -0.70f, 0.100f,
@@ -1403,19 +1477,19 @@ void drawHead()
                        -0.30f,  0.02f, -0.080f,
                        -0.54f, -0.42f,  0.140f,
                         -0.025f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.30f,  0.02f, -0.080f,
                        -0.34f, -0.70f, -0.100f,
                        -0.54f, -0.42f,  0.140f,
                         -0.025f, 0.0f, 0.0f,
-                        robeTealDeepR, robeTealDeepG, robeTealDeepB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3(-0.54f, -0.42f,  0.140f,
                        -0.34f, -0.70f, -0.100f,
                        -0.42f, -0.70f,  0.100f,
                         -0.020f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         // Right Flap
         drawTriRelief3( 0.18f,  0.02f, 0.180f,
@@ -1428,19 +1502,19 @@ void drawHead()
                         0.36f, -0.36f, 0.190f,
                         0.54f, -0.42f, 0.140f,
                         0.025f, 0.0f, 0.025f,
-                        robeTealLightR, robeTealLightG, robeTealLightB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.18f,  0.02f, 0.180f,
                         0.54f, -0.42f, 0.140f,
                         0.34f,  0.02f, 0.100f,
                         0.020f, 0.0f, 0.015f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.54f, -0.42f, 0.140f,
                         0.36f, -0.36f, 0.190f,
                         0.42f, -0.70f, 0.100f,
                         0.022f, 0.0f, 0.018f,
-                        robeTealLightR * 0.95f, robeTealLightG * 0.95f, robeTealLightB * 0.95f);
+                        robeTealR * 0.95f, robeTealG * 0.95f, robeTealB * 0.95f);
 
         drawTriRelief3( 0.36f, -0.36f, 0.190f,
                         0.22f, -0.70f, 0.220f,
@@ -1453,33 +1527,34 @@ void drawHead()
                         0.54f, -0.42f,  0.140f,
                         0.30f,  0.02f, -0.080f,
                         0.025f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.30f,  0.02f, -0.080f,
                         0.54f, -0.42f,  0.140f,
                         0.34f, -0.70f, -0.100f,
                         0.025f, 0.0f, 0.0f,
-                        robeTealDeepR, robeTealDeepG, robeTealDeepB);
+                        robeTealR, robeTealG, robeTealB);
 
         drawTriRelief3( 0.54f, -0.42f,  0.140f,
                         0.42f, -0.70f,  0.100f,
                         0.34f, -0.70f, -0.100f,
                         0.020f, 0.0f, 0.010f,
-                        robeTealDarkR, robeTealDarkG, robeTealDarkB);
+                        robeTealR, robeTealG, robeTealB);
 
         // --- C. BACK ROBE COAT (Subdivided with 3D dorsal spine crease) ---
-        drawTriRelief3(-0.30f,  0.02f, -0.080f,  0.00f,  0.02f, -0.140f,  0.00f, -0.34f, -0.165f, 0.0f, 0.0f, -0.015f, robeTealDarkR * 0.9f, robeTealDarkG * 0.9f, robeTealDarkB * 0.9f);
-        drawTriRelief3(-0.30f,  0.02f, -0.080f,  0.00f, -0.34f, -0.165f, -0.34f, -0.70f, -0.100f, -0.01f, 0.0f, -0.012f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3(-0.30f,  0.02f, -0.080f,  0.00f,  0.02f, -0.140f,  0.00f, -0.34f, -0.165f, 0.0f, 0.0f, -0.015f, robeTealR * 0.9f, robeTealG * 0.9f, robeTealB * 0.9f);
+        drawTriRelief3(-0.30f,  0.02f, -0.080f,  0.00f, -0.34f, -0.165f, -0.34f, -0.70f, -0.100f, -0.01f, 0.0f, -0.012f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3( 0.00f,  0.02f, -0.140f,  0.30f,  0.02f, -0.080f,  0.00f, -0.34f, -0.165f, 0.0f, 0.0f, -0.015f, robeTealDarkR * 0.9f, robeTealDarkG * 0.9f, robeTealDarkB * 0.9f);
-        drawTriRelief3( 0.30f,  0.02f, -0.080f,  0.34f, -0.70f, -0.100f,  0.00f, -0.34f, -0.165f, 0.01f, 0.0f, -0.012f, robeTealDeepR, robeTealDeepG, robeTealDeepB);
+        drawTriRelief3( 0.00f,  0.02f, -0.140f,  0.30f,  0.02f, -0.080f,  0.00f, -0.34f, -0.165f, 0.0f, 0.0f, -0.015f, robeTealR * 0.9f, robeTealG * 0.9f, robeTealB * 0.9f);
+        drawTriRelief3( 0.30f,  0.02f, -0.080f,  0.34f, -0.70f, -0.100f,  0.00f, -0.34f, -0.165f, 0.01f, 0.0f, -0.012f, robeTealR, robeTealG, robeTealB);
 
-        drawTriRelief3( 0.00f, -0.34f, -0.165f,  0.00f, -0.70f, -0.180f, -0.34f, -0.70f, -0.100f, 0.0f, 0.0f, -0.015f, robeTealDarkR * 0.85f, robeTealDarkG * 0.85f, robeTealDarkB * 0.85f);
-        drawTriRelief3( 0.00f, -0.34f, -0.165f,  0.34f, -0.70f, -0.100f,  0.00f, -0.70f, -0.180f, 0.0f, 0.0f, -0.015f, robeTealDarkR * 0.85f, robeTealDarkG * 0.85f, robeTealDarkB * 0.85f);
+        drawTriRelief3( 0.00f, -0.34f, -0.165f,  0.00f, -0.70f, -0.180f, -0.34f, -0.70f, -0.100f, 0.0f, 0.0f, -0.015f, robeTealR * 0.85f, robeTealG * 0.85f, robeTealB * 0.85f);
+        drawTriRelief3( 0.00f, -0.34f, -0.165f,  0.34f, -0.70f, -0.100f,  0.00f, -0.70f, -0.180f, 0.0f, 0.0f, -0.015f, robeTealR * 0.85f, robeTealG * 0.85f, robeTealB * 0.85f);
 
         // --- D. SKIRT BOTTOM SEAL (Completely seals underneath the skirt - NO HOLES) ---
-        glBegin(GL_TRIANGLE_FAN);
-            glColor3f(innerWhiteDarkR * 0.85f, innerWhiteDarkG * 0.85f, innerWhiteDarkB * 0.85f);
+        surfaceNormal(0, -1, 0);
+        beginSurface(GL_TRIANGLE_FAN);
+            surfaceColor(innerWhiteR * 0.85f, innerWhiteG * 0.85f, innerWhiteB * 0.85f);
             glVertex3f(0.00f, -0.70f, 0.00f);
             glVertex3f( 0.22f, -0.70f,  0.22f);
             glVertex3f( 0.11f, -0.70f,  0.24f);
@@ -1492,7 +1567,7 @@ void drawHead()
             glVertex3f( 0.34f, -0.70f, -0.10f);
             glVertex3f( 0.42f, -0.70f,  0.10f);
             glVertex3f( 0.22f, -0.70f,  0.22f);
-        glEnd();
+        endSurface();
     }
 
     // ==============================================================
@@ -1507,9 +1582,9 @@ void drawHead()
 
         // Attach the top edge under the belt, then tilt the lower end forward.
         // This keeps the tabard visible without making it float in front of the body.
-        glPushMatrix();
+        pushModel();
         glTranslatef(0.0f, topY, rootZ);
-        glRotatef(-18.0f, 1.0f, 0.0f, 0.0f);
+        rotateModel(-18.0f, 1.0f, 0.0f, 0.0f);
         glTranslatef(0.0f, -topY, -rootZ);
 
         // Red outer border: 4-tri beveled pyramid quad
@@ -1544,283 +1619,329 @@ void drawHead()
             float segBot = segTop - 0.115f;
 
             drawTriRelief3( 0.00f, segTop, z + 0.008f, -0.08f, segMid, z + 0.006f,  0.00f, segMid, z + 0.010f, 0.0f, 0.0f, 0.005f, goldR, goldG, goldB);
-            drawTriRelief3( 0.00f, segTop, z + 0.008f,  0.00f, segMid, z + 0.010f,  0.08f, segMid, z + 0.006f, 0.0f, 0.0f, 0.005f, goldDarkR, goldDarkG, goldDarkB);
+            drawTriRelief3( 0.00f, segTop, z + 0.008f,  0.00f, segMid, z + 0.010f,  0.08f, segMid, z + 0.006f, 0.0f, 0.0f, 0.005f, goldR, goldG, goldB);
             drawTriRelief3( 0.00f, segBot, z + 0.008f,  0.00f, segMid, z + 0.010f, -0.08f, segMid, z + 0.006f, 0.0f, 0.0f, 0.005f, goldR * 0.9f, goldG * 0.9f, goldB * 0.9f);
-            drawTriRelief3( 0.00f, segBot, z + 0.008f,  0.08f, segMid, z + 0.006f,  0.00f, segMid, z + 0.010f, 0.0f, 0.0f, 0.005f, goldDarkR * 0.9f, goldDarkG * 0.9f, goldDarkB * 0.9f);
+            drawTriRelief3( 0.00f, segBot, z + 0.008f,  0.08f, segMid, z + 0.006f,  0.00f, segMid, z + 0.010f, 0.0f, 0.0f, 0.005f, goldR * 0.9f, goldG * 0.9f, goldB * 0.9f);
         }
 
-        glPopMatrix();
+        popModel();
     }
 
     // ==============================================================
     // 6. BIG FLUFFY FOX TAIL (Anchored cleanly behind the back coat, ZERO penetration)
     // ==============================================================
-    void drawFoxTail(GLUquadric* quadric)
+    void drawFoxTail(GLUquadricObj* quadric)
     {
+        pushModel();
+            glTranslatef(0.0f, -0.10f, -0.22f);
+            rotateModel(30.0f * sinf(getAnimationTime() * 2.4f), 0.0f, 1.0f, 0.0f);
+            glTranslatef(0.0f, 0.10f, 0.22f);
+
         // Root section: Back coat is at z ~ -0.165, root is placed cleanly at z = -0.22, y = -0.10
         // Angled back-downwards away from the body
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, -0.10f, -0.22f);
-            glRotatef(50.0f, 1.0f, 0.0f, 0.0f);
-            glScalef(0.12f, 0.12f, 0.16f);
-            glColor3f(tailDarkR, tailDarkG, tailDarkB);
+            rotateModel(50.0f, 1.0f, 0.0f, 0.0f);
+            scaleModel(0.12f, 0.12f, 0.16f);
+            surfaceColor(tailOrangeR, tailOrangeG, tailOrangeB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        glPopMatrix();
+        popModel();
 
         // Thick mid-body of the tail: Extends to z = -0.44, y = -0.26
         // completely outside and behind the skirt hem (skirt back is at z = -0.18)
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.08f, -0.26f, -0.44f);
-            glRotatef(35.0f, 1.0f, 0.0f, 0.0f);
-            glRotatef(15.0f, 0.0f, 1.0f, 0.0f);
-            glScalef(0.18f, 0.22f, 0.32f);
-            glColor3f(tailOrangeR, tailOrangeG, tailOrangeB);
+            rotateModel(35.0f, 1.0f, 0.0f, 0.0f);
+            rotateModel(15.0f, 0.0f, 1.0f, 0.0f);
+            scaleModel(0.18f, 0.22f, 0.32f);
+            surfaceColor(tailOrangeR, tailOrangeG, tailOrangeB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 16, 12);
-        glPopMatrix();
+        popModel();
 
         // Fluffy transition segment: Sweeping back to z = -0.70
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.16f, -0.22f, -0.70f);
-            glRotatef(15.0f, 1.0f, 0.0f, 0.0f);
-            glRotatef(25.0f, 0.0f, 1.0f, 0.0f);
-            glScalef(0.17f, 0.20f, 0.28f);
-            glColor3f(tailOrangeR * 1.05f, tailOrangeG * 1.05f, tailOrangeB * 1.05f);
+            rotateModel(15.0f, 1.0f, 0.0f, 0.0f);
+            rotateModel(25.0f, 0.0f, 1.0f, 0.0f);
+            scaleModel(0.17f, 0.20f, 0.28f);
+            surfaceColor(tailOrangeR * 1.05f, tailOrangeG * 1.05f, tailOrangeB * 1.05f);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 16, 12);
-        glPopMatrix();
+        popModel();
 
         // Tail Tip: White fur tip curling up at z = -0.92
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.24f, -0.06f, -0.92f);
-            glRotatef(-15.0f, 1.0f, 0.0f, 0.0f);
-            glRotatef(35.0f, 0.0f, 1.0f, 0.0f);
-            glScalef(0.13f, 0.15f, 0.24f);
-            glColor3f(tailWhiteR, tailWhiteG, tailWhiteB);
+            rotateModel(-15.0f, 1.0f, 0.0f, 0.0f);
+            rotateModel(35.0f, 0.0f, 1.0f, 0.0f);
+            scaleModel(0.13f, 0.15f, 0.24f);
+            surfaceColor(tailWhiteR, tailWhiteG, tailWhiteB);
+            applyQuadricLight();
             gluSphere(quadric, 1.0, 14, 10);
-        glPopMatrix();
+        popModel();
+        popModel();
     }
 
     // Render entire body geometry
-    void renderBodyGeometry(GLUquadric* quadric)
+    void renderBodyGeometry(GLUquadricObj* quadric)
     {
         drawWatertightNeck();
         drawWatertightTorso();
         drawWatertightBelt();
-        drawWatertightRobeSkirt(quadric);
+        drawWatertightRobeSkirt();
         drawFrontTabard();
         drawFoxTail(quadric);
     }
 void drawBody()
 {
-    GLUquadric* quadric = gluNewQuadric();
+    GLUquadricObj* quadric = gluNewQuadric();
     if (quadric == NULL) {
         return;
     }
 
-    const GLboolean lightingWasEnabled = glIsEnabled(GL_LIGHTING);
-    const GLboolean normalizeWasEnabled = glIsEnabled(GL_NORMALIZE);
-    GLint previousShadeModel = GL_SMOOTH;
-    glGetIntegerv(GL_SHADE_MODEL, &previousShadeModel);
-
-    glDisable(GL_LIGHTING);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_NORMALIZE);
-    glShadeModel(GL_SMOOTH);
-    gluQuadricNormals(quadric, GLU_SMOOTH);
-
-    glPushMatrix();
+    pushModel();
         // Body size
         glTranslatef(0.0f, 0.05f, 0.0f);
-        glScalef(0.72f, 0.65f, 0.78f);
+        scaleModel(0.72f, 0.65f, 0.78f);
 
-        // PASS 1: Solid Polygons with polygon offset
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        glPolygonOffset(1.0f, 1.0f);
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
         renderBodyGeometry(quadric);
-        glDisable(GL_POLYGON_OFFSET_FILL);
-
-        // PASS 2: Crisp Polygonal Wireframe Edges
-        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-        glLineWidth(1.5f);
-        glColor3f(bodyLineR, bodyLineG, bodyLineB);
-        renderBodyGeometry(quadric);
-
-        // Restore fill mode
-        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glPopMatrix();
+    popModel();
 
     gluDeleteQuadric(quadric);
 
-    if (lightingWasEnabled) {
-        glEnable(GL_LIGHTING);
-    }
-    else {
-        glDisable(GL_LIGHTING);
-    }
-
-    if (!normalizeWasEnabled) {
-        glDisable(GL_NORMALIZE);
-    }
-
-    glShadeModel(previousShadeModel);
 }
 
-void drawRock(GLUquadric* quadric, float wristX, float wristY, float wristZ, float side)
+void drawRock(GLUquadricObj* quadric, float wristX, float wristY, float wristZ, float side)
 {
-    glPushMatrix();
+    pushModel();
         glTranslatef(wristX + side * 0.018f, wristY - 0.010f, wristZ + 0.010f);
-        glScalef(0.085f, 0.075f, 0.070f);
-        glColor3f(0.96f, 0.86f, 0.74f);
+        scaleModel(0.085f, 0.075f, 0.070f);
+        surfaceColor(0.96f, 0.86f, 0.74f);
+        applyQuadricLight();
         gluSphere(quadric, 1.0, 12, 8);
-    glPopMatrix();
+    popModel();
 }
 
 // Arm
-void drawArm(GLUquadric* quadric,float shoulderX, float shoulderY, float shoulderZ,float elbowX, float elbowY, float elbowZ,float wristX, float wristY, float wristZ, float side, float armTurn, float lowerArmTurn){
-    glPushMatrix();
+static void drawArm(GLUquadricObj* quadric,
+                    float shoulderX, float shoulderY, float shoulderZ,
+                    float elbowX, float elbowY, float elbowZ,
+                    float wristX, float wristY, float wristZ,
+                    float side, const SwordArmPose& pose, bool drawHeldSword, bool drawHeldSpear)
+{
+    pushModel();
         glTranslatef(shoulderX - side * 0.020f, shoulderY, shoulderZ);
-        glColor3f(0.24f, 0.62f, 0.60f);
+        surfaceColor(0.24f, 0.62f, 0.60f);
+        applyQuadricLight();
         gluSphere(quadric, 0.105, 12, 8);
-    glPopMatrix();
+    popModel();
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(shoulderX, shoulderY, shoulderZ);
-        glRotatef(armTurn, 0.0f, 0.0f, 1.0f);
+        rotateModel(-getJumpPose().armSwing, 1, 0, 0);
+        rotateModel(side * getJumpPose().armSpread, 0, 0, 1);
+        rotateModel(pose.shoulderSweep, 0.0f, 1.0f, 0.0f);
+        rotateModel(pose.shoulderTurn + getBowArmTurn(), 0.0f, 0.0f, 1.0f);
+        if (drawHeldSword) {
+            rotateModel(-16.0f * getSwordBlockAmount(), 1.0f, 0.0f, 0.0f);
+        }
         glTranslatef(-shoulderX, -shoulderY, -shoulderZ);
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(shoulderX, shoulderY, shoulderZ);
-        glRotatef(75.5f, 0.35f, side * 0.14f, 0.0f);
-        glColor3f(0.18f, 0.54f, 0.52f);
+        rotateModel(75.5f, 0.35f, side * 0.14f, 0.0f);
+        surfaceColor(0.18f, 0.54f, 0.52f);
+        applyQuadricLight();
         gluCylinder(quadric, 0.105, 0.11, 0.39, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.39f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.11, 12, 1);
-    glPopMatrix();
+    popModel();
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(elbowX, elbowY, elbowZ);
-        glColor3f(0.24f, 0.62f, 0.60f);
+        surfaceColor(0.24f, 0.62f, 0.60f);
+        applyQuadricLight();
         gluSphere(quadric, 0.115, 12, 8);
-    glPopMatrix();
+    popModel();
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(elbowX, elbowY, elbowZ);
-        glRotatef(lowerArmTurn, 1.0f, 0.0f, 0.0f);
+        rotateModel(pose.elbowTurn + getBowElbowTurn(), 1.0f, 0.0f, 0.0f);
         glTranslatef(-elbowX, -elbowY, -elbowZ);
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(elbowX, elbowY, elbowZ);
-        glRotatef(21.4f, 0.17f, -side * 0.06f, 0.0f);
-        glColor3f(0.12f, 0.40f, 0.38f);
+        rotateModel(21.4f, 0.17f, -side * 0.06f, 0.0f);
+        surfaceColor(0.12f, 0.40f, 0.38f);
+        applyQuadricLight();
         gluCylinder(quadric, 0.105, 0.08, 0.494, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.494f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.08, 12, 1);
-    glPopMatrix();
+    popModel();
 
     drawRock(quadric, wristX, wristY, wristZ, side);
-    glPopMatrix();
-    glPopMatrix();
+    if (drawHeldSword || drawHeldSpear) {
+        // Keep the grip in the same shoulder and elbow transforms as the hand.
+        pushModel();
+            glTranslatef(wristX + side * 0.018f, wristY - 0.030f, wristZ + 0.010f);
+            rotateModel(20.0f, 1.0f, 0.0f, 0.0f);
+            if (drawHeldSpear) {
+                rotateModel(getSpearThrustAngle(), 1.0f, 0.0f, 0.0f);
+                rotateModel(-90.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
+                rotateModel(side * 90.0f, 0.0f, 1.0f, 0.0f);
+            } else {
+                rotateModel(-85.0f * getSwordBlockAmount(), 0.0f, 0.0f, 1.0f);
+                rotateModel(side * 90.0f + 90.0f * getSwordBlockAmount(), 0.0f, 1.0f, 0.0f);
+            }
+            glTranslatef(0.0f, 0.361f, 0.0f);
+            scaleModel(0.80f, 0.80f, 0.80f);
+            if (drawHeldSpear) {
+                drawSpear();
+            } else {
+                drawSword(true);
+            }
+        popModel();
+    }
+    popModel();
+    popModel();
 }
 
-void drawLeftArm(GLUquadric* quadric)
+static void drawLeftArm(GLUquadricObj* quadric, bool drawHeldSword, bool drawHeldSpear)
 {
     drawArm(quadric,
             -0.38f, 0.45f, 0.00f,
             -0.52f, 0.10f, 0.10f,
             -0.46f, -0.07f, 0.56f,
-            -1.0f, leftArmTurn, leftLowerArmTurn);
+            -1.0f, getSwordArmPose(), drawHeldSword, drawHeldSpear);
 }
 
-void drawRightArm(GLUquadric* quadric)
+static void drawRightArm(GLUquadricObj* quadric)
 {
+    const float idleSweep = 14.0f * sinf(getAnimationTime() * 1.8f);
+    const float blockAmount = holdSpear ? getSwordBlockAmount() : 0.0f;
+    const SwordArmPose pose = {
+        rightArmTurn - 28.0f * blockAmount + getBowArmTurn(),
+        idleSweep * (1.0f - blockAmount),
+        rightLowerArmTurn + 35.0f * blockAmount + getBowElbowTurn()
+    };
     drawArm(quadric,
              0.38f, 0.45f, 0.00f,
              0.52f, 0.10f, 0.10f,
              0.46f, -0.07f, 0.56f,
-             1.0f, rightArmTurn, rightLowerArmTurn);
+             1.0f, pose, false, false);
 }
 
-void drawArms()
+static void drawArmsWithEquipment(bool drawHeldSword, bool drawHeldSpear)
 {
-    GLUquadric* quadric = gluNewQuadric();
+    GLUquadricObj* quadric = gluNewQuadric();
     if (quadric == NULL) return;
 
-    gluQuadricNormals(quadric, GLU_SMOOTH);
-    drawLeftArm(quadric);
+    drawLeftArm(quadric, drawHeldSword, drawHeldSpear);
     drawRightArm(quadric);
     gluDeleteQuadric(quadric);
 }
 
-void drawBoot(GLUquadric* quadric,
+void drawArms()
+{
+    drawArmsWithEquipment(false, false);
+}
+
+void drawBoot(GLUquadricObj* quadric,
                      float ankleX, float ankleY, float ankleZ)
 {
     const float bootR = 0.20f, bootG = 0.29f, bootB = 0.30f;
-    const float bootDarkR = 0.12f, bootDarkG = 0.20f, bootDarkB = 0.22f;
+    const float bootDarkR = bootR, bootDarkG = bootG, bootDarkB = bootB;
     const float trimR = 0.42f, trimG = 0.52f, trimB = 0.53f;
 
     // Boot shaft
-    glPushMatrix();
+    pushModel();
         glTranslatef(ankleX, ankleY + 0.045f, ankleZ);
-        glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-        glColor3f(bootR, bootG, bootB);
+        rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+        surfaceColor(bootR, bootG, bootB);
+        applyQuadricLight();
         gluCylinder(quadric, 0.100, 0.115, 0.160, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.160f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.115, 12, 1);
-    glPopMatrix();
+    popModel();
 
     // Boot cuff
-    glPushMatrix();
+    pushModel();
         glTranslatef(ankleX, ankleY + 0.055f, ankleZ);
-        glRotatef(90.0f, 1.0f, 0.0f, 0.0f);
-        glColor3f(trimR, trimG, trimB);
+        rotateModel(90.0f, 1.0f, 0.0f, 0.0f);
+        surfaceColor(trimR, trimG, trimB);
+        applyQuadricLight();
         gluCylinder(quadric, 0.115, 0.115, 0.050, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.050f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.115, 12, 1);
-    glPopMatrix();
+    popModel();
 
     // Boot front
-    glPushMatrix();
+    pushModel();
         glTranslatef(ankleX, ankleY - 0.125f, ankleZ + 0.125f);
-        glScalef(0.135f, 0.085f, 0.220f);
-        glColor3f(bootDarkR, bootDarkG, bootDarkB);
+        scaleModel(0.135f, 0.085f, 0.220f);
+        surfaceColor(bootDarkR, bootDarkG, bootDarkB);
+        applyQuadricLight();
         gluSphere(quadric, 1.0, 12, 8);
-    glPopMatrix();
+    popModel();
 }
 
 // Leg
-void drawLeg(GLUquadric* quadric,
+void drawLeg(GLUquadricObj* quadric,
                     float hipX, float hipY, float hipZ,
                     float kneeX, float kneeY, float kneeZ,
                     float ankleX, float ankleY, float ankleZ)
 {
-    glPushMatrix();
+    pushModel();
         glTranslatef(hipX, hipY, hipZ);
-        glRotatef(85.8f, 1.0f, 0.0f, 0.0f);
-        glColor3f(0.16f, 0.48f, 0.46f);
+        rotateModel(-getJumpPose().thigh, 1, 0, 0);
+        glTranslatef(-hipX, -hipY, -hipZ);
+    pushModel();
+        glTranslatef(hipX, hipY, hipZ);
+        rotateModel(85.8f, 1.0f, 0.0f, 0.0f);
+        surfaceColor(0.16f, 0.48f, 0.46f);
+        applyQuadricLight();
         gluCylinder(quadric, 0.17, 0.13, 0.541, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.541f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.13, 12, 1);
-    glPopMatrix();
+    popModel();
 
-    glPushMatrix();
+    pushModel();
         glTranslatef(kneeX, kneeY, kneeZ);
-        glColor3f(0.22f, 0.58f, 0.56f);
+        surfaceColor(0.22f, 0.58f, 0.56f);
+        applyQuadricLight();
         gluSphere(quadric, 0.13, 12, 8);
-    glPopMatrix();
+    popModel();
 
-    glPushMatrix();
+    glTranslatef(kneeX, kneeY, kneeZ);
+    rotateModel(getJumpPose().knee, 1, 0, 0);
+    glTranslatef(-kneeX, -kneeY, -kneeZ);
+    pushModel();
         glTranslatef(kneeX, kneeY, kneeZ);
-        glRotatef(84.8f, 1.0f, 0.0f, 0.0f);
-        glColor3f(0.10f, 0.36f, 0.34f);
+        rotateModel(84.8f, 1.0f, 0.0f, 0.0f);
+        surfaceColor(0.10f, 0.36f, 0.34f);
+        applyQuadricLight();
         gluCylinder(quadric, 0.115, 0.085, 0.663, 12, 1);
         glTranslatef(0.0f, 0.0f, 0.663f);
+        applyQuadricLight();
         gluDisk(quadric, 0.0, 0.085, 12, 1);
-    glPopMatrix();
+    popModel();
 
+    // 踝部抵消大腿和小腿的合成转角，保持鞋底水平。
+    glTranslatef(ankleX, ankleY, ankleZ);
+    rotateModel(getJumpPose().thigh - getJumpPose().knee, 1, 0, 0);
+    glTranslatef(-ankleX, -ankleY, -ankleZ);
     drawBoot(quadric, ankleX, ankleY, ankleZ);
+    popModel();
 }
 
-void drawLeftLeg(GLUquadric* quadric)
+void drawLeftLeg(GLUquadricObj* quadric)
 {
     drawLeg(quadric,
             -0.18f, 0.62f, 0.00f,
@@ -1828,7 +1949,7 @@ void drawLeftLeg(GLUquadric* quadric)
             -0.18f, -0.58f, 0.10f);
 }
 
-void drawRightLeg(GLUquadric* quadric)
+void drawRightLeg(GLUquadricObj* quadric)
 {
     drawLeg(quadric,
              0.18f, 0.62f, 0.00f,
@@ -1838,10 +1959,9 @@ void drawRightLeg(GLUquadric* quadric)
 
 void drawLegs()
 {
-    GLUquadric* quadric = gluNewQuadric();
+    GLUquadricObj* quadric = gluNewQuadric();
     if (quadric == NULL) return;
 
-    gluQuadricNormals(quadric, GLU_SMOOTH);
     drawLeftLeg(quadric);
     drawRightLeg(quadric);
     gluDeleteQuadric(quadric);
@@ -1854,41 +1974,41 @@ static const float bodyScaleZ = 0.76f;
 
 void drawCharacter()
 {
-    glPushMatrix();
-        glScalef(characterScale, characterScale, characterScale);
+    const float idleTime = getAnimationTime();
+    pushModel();
+        glTranslatef(0, getJumpHeight(), 0);
+        scaleModel(characterScale, characterScale, characterScale);
+        const JumpPose& jump = getJumpPose();
+        // 用髋到膝、膝到踝的原始向量抵消屈膝产生的脚底位移。
+        const float rad = 0.01745329252f;
+        auto compensate = [](float y, float z, float angle) {
+            glTranslatef(0, bodyScaleY * (y*(1-cosf(angle)) + z*sinf(angle)),
+                            bodyScaleZ * (z*(1-cosf(angle)) - y*sinf(angle)));
+        };
+        compensate(-0.54f, 0.04f, -jump.thigh * rad);
+        compensate(-0.66f, 0.06f, (jump.knee - jump.thigh) * rad);
+        pushModel();
+        const float hipY = -0.80f + bodyScaleY * 0.62f;
+        glTranslatef(0, hipY, 0);
+        rotateModel(jump.lean + getBowLean(), 1, 0, 0);
+        glTranslatef(0, -hipY, 0);
         drawBody();
-        drawArms();
+        drawArmsWithEquipment(holdSword, holdSpear);
 
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, 0.48f, 0.0f);
-            glRotatef(headLeftRight, 0.0f, 1.0f, 0.0f);
-            glRotatef(headUpDown, 1.0f, 0.0f, 0.0f);
+            rotateModel(headLeftRight + 8.0f * sinf(idleTime * 1.7f), 0.0f, 1.0f, 0.0f);
+            rotateModel(headUpDown + getBowHeadTilt() + (isBowing() ? 0.0f : 5.0f * sinf(idleTime * 2.0f)), 1.0f, 0.0f, 0.0f);
             glTranslatef(0.0f, 0.40f, 0.0f);
             drawHead();
-        glPopMatrix();
+        popModel();
+        popModel();
 
-        glPushMatrix();
+        pushModel();
             glTranslatef(0.0f, -0.80f, 0.0f);
-            glScalef(bodyScaleX, bodyScaleY, bodyScaleZ);
+            scaleModel(bodyScaleX, bodyScaleY, bodyScaleZ);
             drawLegs();
-        glPopMatrix();
+        popModel();
 
-        if (holdSword) {
-            glPushMatrix();
-                glTranslatef(0.38f, 0.45f, 0.0f);
-                glRotatef(rightArmTurn, 0.0f, 0.0f, 1.0f);
-                glTranslatef(-0.38f, -0.45f, 0.0f);
-                glTranslatef(0.52f, 0.10f, 0.10f);
-                glRotatef(rightLowerArmTurn, 1.0f, 0.0f, 0.0f);
-                glTranslatef(-0.52f, -0.10f, -0.10f);
-                glTranslatef(0.478f, -0.10f, 0.57f);
-                glRotatef(20.0f, 1.0f, 0.0f, 0.0f);
-                glTranslatef(0.0f, 0.361f, 0.0f);
-                glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
-                glScalef(0.80f, 0.80f, 0.80f);
-				glColor3f(0.78f, 0.80f, 0.84f);
-                drawSword();
-            glPopMatrix();
-        }
-    glPopMatrix();
+    popModel();
 }

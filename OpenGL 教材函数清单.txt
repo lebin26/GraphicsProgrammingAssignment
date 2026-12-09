@@ -1,0 +1,93 @@
+GL_POINTS
+GL_LINES
+GL_LINE_STRIP
+GL_LINE_LOOP
+GL_TRIANGLES
+GL_TRIANGLE_STRIP
+GL_TRIANGLE_FAN
+GL_QUADS
+GL_QUAD_STRIP
+GL_POLYGON
+
+glClearColor(r, g, b, a)
+glClear(mask)
+glBegin(mode)
+glEnd()
+glVertex2f(x, y)
+glVertex3f(x, y, z)
+glVertex3fv(pointer_to_vertices)
+glVertex2i(x, y)
+glColor3fv(pointer_to_color)
+glLineStipple(factor, pattern)
+glPolygonStipple(mask)
+gluLookAt(eye, center, up)
+gluBuild2DMipmaps(target, components, width, height, format, type, data)
+glColor3f(r, g, b)
+glLineWidth(width)
+glPointSize(size)
+glLoadIdentity()
+glTranslatef(x, y, z)
+glRotatef(angle, x, y, z)
+glPushMatrix()
+glPopMatrix()
+glMultMatrixf(matrix)
+glMatrixMode(mode)
+glOrtho(left, right, bottom, top, near, far)
+glFrustum(left, right, bottom, top, near, far)
+gluPerspective(fovy, aspect, near, far)
+glEnable(cap)
+glDisable(cap)
+glLightfv(light, pname, params)
+glMaterialfv(face, pname, params)
+glNormal3f(nx, ny, nz)
+glNormal3fv(pointer_to_normal)
+glShadeModel(mode)
+gluNewQuadric()
+gluQuadricDrawStyle(quadric, style)
+gluSphere(quadric, radius, slices, stacks)
+gluCylinder(quadric, baseRadius, topRadius, height, slices, stacks)
+gluDisk
+gluDeleteQuadric(quadric)
+glPixelStorei(pname, param)
+glGenTextures(n, textures)
+glBindTexture(target, texture)
+glTexParameteri(target, pname, param)
+glTexImage2D(target, level, internalFormat, width, height, border, format, type, pixels)
+glTexCoord2f(s, t)
+glDeleteTextures(n, textures)
+
+GL_COLOR_BUFFER_BIT
+GL_DEPTH_BUFFER_BIT
+GL_DEPTH_TEST
+GL_PROJECTION
+GL_MODELVIEW
+GL_LINE_STIPPLE
+GL_POLYGON_STIPPLE
+GL_LIGHTING
+GL_LIGHT0
+GL_AMBIENT
+GL_DIFFUSE
+GL_POSITION
+GL_TEXTURE_WRAP_S
+GL_TEXTURE_WRAP_T
+GL_CLAMP
+GL_REPEAT
+GL_NEAREST
+GL_SPECULAR
+GL_FRONT
+GL_BACK
+GL_FLAT
+GL_SMOOTH
+GL_TEXTURE_2D
+GL_TEXTURE_MAG_FILTER
+GL_TEXTURE_MIN_FILTER
+GL_LINEAR
+GL_UNPACK_ALIGNMENT
+GL_RGB
+GL_BGR_EXT
+GL_UNSIGNED_BYTE
+GLU_LINE
+GLfloat
+GLenum
+GLuint
+GLUquadricObj

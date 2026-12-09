@@ -1,0 +1,39 @@
+#pragma once
+
+#include <gl/GL.h>
+
+enum ManagedTextureSlot
+{
+	TEXTURE_SWORD_1 = 0,
+	TEXTURE_SWORD_2,
+	TEXTURE_SWORD_3,
+	TEXTURE_SWORD_4,
+	TEXTURE_SPEAR_METAL,
+	TEXTURE_SPEAR_WOOD,
+	TEXTURE_GRASS_TILE,
+	TEXTURE_SKY_BACK,
+	TEXTURE_SKY_FRONT,
+	TEXTURE_SKY_LEFT,
+	TEXTURE_SKY_RIGHT,
+	TEXTURE_SKY_TOP,
+	TEXTURE_SKY_BOTTOM,
+	TEXTURE_SKY_DUSK_BACK,
+	TEXTURE_SKY_DUSK_FRONT,
+	TEXTURE_SKY_DUSK_LEFT,
+	TEXTURE_SKY_DUSK_RIGHT,
+	TEXTURE_SKY_DUSK_TOP,
+	TEXTURE_SKY_DUSK_BOTTOM,
+	TEXTURE_SKY_NIGHT_BACK,
+	TEXTURE_SKY_NIGHT_FRONT,
+	TEXTURE_SKY_NIGHT_LEFT,
+	TEXTURE_SKY_NIGHT_RIGHT,
+	TEXTURE_SKY_NIGHT_TOP,
+	TEXTURE_SKY_NIGHT_BOTTOM,
+	TEXTURE_COUNT
+};
+
+bool loadTexture(ManagedTextureSlot slot, const char* fileName);
+bool loadAllTextures(const char* directory);
+bool bindTexture(ManagedTextureSlot slot);
+void unbindTexture();
+void deleteTexture(ManagedTextureSlot slot);

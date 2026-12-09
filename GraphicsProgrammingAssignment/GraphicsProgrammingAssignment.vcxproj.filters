@@ -21,6 +21,12 @@
     <ClCompile Include="drawCharacter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="drawSpear.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="drawScene.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="animation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -30,10 +36,95 @@
     <ClCompile Include="lighting.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="textureManager.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="main.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="textureManager.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Textures\SpearMetal.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\SpearWood.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Textures\grass_tile.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\back.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\front.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\left.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\right.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\top.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\bottom.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_back.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_front.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_left.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_right.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_top.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\dusk_bottom.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_back.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_front.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_left.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_right.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_top.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\Sky\night_bottom.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\SwordTexture1.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\SwordTexture2.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\SwordTexture3.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
+    <Content Include="Textures\SwordTexture4.bmp">
+      <Filter>Resource Files</Filter>
+    </Content>
   </ItemGroup>
 </Project>
