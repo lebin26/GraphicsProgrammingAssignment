@@ -24,17 +24,23 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		break;
 
 	case WM_LBUTTONDOWN:
-		if ((isHoldingSword || isHoldingSpear) && !bowActive) {
-			startSwordSwing();
-		}
+		startSwordSwing();
 		return 0;
 
 	case WM_RBUTTONDOWN:
-		if ((isHoldingSword || isHoldingSpear) && !bowActive) {
+		if (isHoldingSword || isHoldingSpear) {
 			startSwordBlock();
 		}
 		return 0;
 
+	case WM_SYSKEYUP:
+	case WM_KEYUP:
+		if (wParam == VK_MENU) return 0;
+		break;
+
+	case WM_SYSKEYDOWN:
+		if (wParam != VK_MENU) break;
+		[[fallthrough]];
 	case WM_KEYDOWN: {
 		const bool firstPress = (lParam & (1L << 30)) == 0;
 		switch (wParam) {
@@ -43,41 +49,41 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		// Camera and projection
 		case VK_LEFT: adjustCameraRotation(-5.0f); break;
 		case VK_RIGHT: adjustCameraRotation(5.0f); break;
-		case 'R':
+		case VK_UP: adjustCameraPitch(5.0f); break;
+		case VK_DOWN: adjustCameraPitch(-5.0f); break;
+		case VK_RETURN:
 			if (firstPress) adjustCameraRotation(90.0f);
 			break;
-		case VK_OEM_PLUS:
-		case VK_ADD: adjustCameraZoom(0.1f); break;
-		case VK_OEM_MINUS:
-		case VK_SUBTRACT: adjustCameraZoom(-0.1f); break;
+		case VK_OEM_PLUS: adjustCameraZoom(0.1f); break;
+		case VK_OEM_MINUS: adjustCameraZoom(-0.1f); break;
 		case VK_SHIFT: toggleProjectionMode(); break;
 
 		// Sky and lighting
-		case '7': skyTime = SkyTime::Day; break;
-		case '8': skyTime = SkyTime::Dusk; break;
-		case '9': skyTime = SkyTime::Night; break;
-		case VK_SPACE: toggleLighting(); break;
-		case VK_NUMPAD8: adjustLightPosition(0.0f, 0.5f, 0.0f); break;
-		case VK_NUMPAD2: adjustLightPosition(0.0f, -0.5f, 0.0f); break;
-		case VK_NUMPAD4: adjustLightPosition(-0.5f, 0.0f, 0.0f); break;
-		case VK_NUMPAD6: adjustLightPosition(0.5f, 0.0f, 0.0f); break;
-		case VK_NUMPAD9: adjustLightPosition(0.0f, 0.0f, 0.5f); break;
-		case VK_NUMPAD3: adjustLightPosition(0.0f, 0.0f, -0.5f); break;
+		case '4': skyTime = SkyTime::Day; break;
+		case '5': skyTime = SkyTime::Dusk; break;
+		case '6': skyTime = SkyTime::Night; break;
+		case 'L': toggleLighting(); break;
+		case VK_NUMPAD5: adjustLightPosition(0.0f, 0.5f, 0.0f); break;
+		case VK_NUMPAD4: adjustLightPosition(0.0f, -0.5f, 0.0f); break;
+		case VK_NUMPAD7: adjustLightPosition(-0.5f, 0.0f, 0.0f); break;
+		case VK_NUMPAD8: adjustLightPosition(0.5f, 0.0f, 0.0f); break;
+		case VK_NUMPAD2: adjustLightPosition(0.0f, 0.0f, 0.5f); break;
+		case VK_NUMPAD1: adjustLightPosition(0.0f, 0.0f, -0.5f); break;
 
 		// Equipment and clothing
-		case 'S':
-			if (isHoldingSword) {
-				isHoldingSword = false;
-				isHoldingSpear = true;
-			}
-			else if (isHoldingSpear) {
-				isHoldingSpear = false;
-			}
-			else {
-				isHoldingSword = true;
-			}
+		case '1':
+			isHoldingSword = false;
+			isHoldingSpear = false;
 			break;
-		case 'T':
+		case '2':
+			isHoldingSword = true;
+			isHoldingSpear = false;
+			break;
+		case '3':
+			isHoldingSword = false;
+			isHoldingSpear = true;
+			break;
+		case VK_MENU:
 			if (firstPress) {
 				if (isHoldingSpear) {
 					cycleSpearTexture();
@@ -86,13 +92,13 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 					cycleSwordTexture();
 				}
 			}
-			break;
+			return 0;
 		case 'C':
 			if (firstPress) toggleClothingSet();
 			break;
 
 		// Character actions
-		case 'J':
+		case VK_SPACE:
 			if (firstPress) startJump();
 			break;
 		case 'B':
@@ -100,50 +106,50 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			break;
 
 		// Head
-		case '1': if (headTilt > -20.0f) headTilt -= 5.0f; break;
-		case '2': if (headTilt < 20.0f) headTilt += 5.0f; break;
-		case '3': if (headTurn > -45.0f) headTurn -= 5.0f; break;
-		case '4': if (headTurn < 45.0f) headTurn += 5.0f; break;
+		case 'W': if (headTilt > -20.0f) headTilt -= 5.0f; break;
+		case 'S': if (headTilt < 20.0f) headTilt += 5.0f; break;
+		case 'A': if (headTurn > -45.0f) headTurn -= 5.0f; break;
+		case 'D': if (headTurn < 45.0f) headTurn += 5.0f; break;
 
 		// Left arm
-		case 'E':
+		case 'R':
 			if (leftShoulderAngle > -55.0f) {
 				leftShoulderAngle -= 5.0f;
 			}
 			break;
-		case 'Q':
+		case 'T':
 			if (leftShoulderAngle < 20.0f) {
 				leftShoulderAngle += 5.0f;
 			}
 			break;
-		case 'D':
+		case 'F':
 			if (leftElbowAngle > minElbowAngle) {
 				leftElbowAngle -= 5.0f;
 			}
 			break;
-		case 'F':
+		case 'G':
 			if (leftElbowAngle < maxElbowAngle) {
 				leftElbowAngle += 5.0f;
 			}
 			break;
 
 		// Right arm
-		case 'I':
+		case 'U':
 			if (rightShoulderAngle < 55.0f) {
 				rightShoulderAngle += 5.0f;
 			}
 			break;
-		case 'O':
+		case 'Y':
 			if (rightShoulderAngle > -20.0f) {
 				rightShoulderAngle -= 5.0f;
 			}
 			break;
-		case 'K':
+		case 'J':
 			if (rightElbowAngle > minElbowAngle) {
 				rightElbowAngle -= 5.0f;
 			}
 			break;
-		case 'L':
+		case 'H':
 			if (rightElbowAngle < maxElbowAngle) {
 				rightElbowAngle += 5.0f;
 			}

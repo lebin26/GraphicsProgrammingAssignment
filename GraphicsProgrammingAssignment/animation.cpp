@@ -1,5 +1,7 @@
 #include "main.hpp"
 
+#include <algorithm>
+
 int swordCount = 6;
 float swordScale = 0.48f;
 float swordOrbitRadius = 5.57f * 0.24f * swordScale;
@@ -10,10 +12,11 @@ static double lastFrameTime = 0.0;
 static bool hasLastFrameTime = false;
 static float elapsedAnimationTime = 0.0f;
 static float cameraAngle = 0.0f;
-static const float cameraUpDownAngle = 20.0f;
+static float cameraPitchAngle = 20.0f;
 static double swordSwingStart = 0.0;
 static float swordSwingTime = 0.0f;
 static bool swordSwingActive = false;
+static bool swingStartedWithWeapon = false;
 static double swordBlockStart = 0.0;
 static float swordBlockTime = 0.0f;
 static bool swordBlockActive = false;
@@ -118,6 +121,7 @@ void startSwordSwing()
 	prepareWeaponAction();
 	swordSwingStart = getTimeSecond();
 	swordSwingTime = 0.0f;
+	swingStartedWithWeapon = isHoldingSword || isHoldingSpear;
 	swordSwingActive = true;
 }
 
@@ -235,7 +239,8 @@ void updateAnimation()
 	}
 	if (swordSwingActive) {
 		swordSwingTime = static_cast<float>(currentFrameTime - swordSwingStart);
-		if ((!isHoldingSword && !isHoldingSpear) || swordSwingTime >= weaponArmResetDuration + swordReturnTime) {
+		const bool weaponWasUnequipped = swingStartedWithWeapon && !isHoldingSword && !isHoldingSpear;
+		if (weaponWasUnequipped || swordSwingTime >= weaponArmResetDuration + swordReturnTime) {
 			swordSwingActive = false;
 			resetArmAngles();
 		}
@@ -260,7 +265,7 @@ float getCameraRotationAngle()
 
 float getCameraPitchAngle()
 {
-	return cameraUpDownAngle;
+	return cameraPitchAngle;
 }
 
 void adjustCameraRotation(float amount)
@@ -268,6 +273,11 @@ void adjustCameraRotation(float amount)
 	cameraAngle += amount;
 	if (cameraAngle < 0.0f) cameraAngle += 360.0f;
 	if (cameraAngle >= 360.0f) cameraAngle -= 360.0f;
+}
+
+void adjustCameraPitch(float amount)
+{
+	cameraPitchAngle = std::clamp(cameraPitchAngle + amount, -85.0f, 85.0f);
 }
 
 float getAnimationTime()
