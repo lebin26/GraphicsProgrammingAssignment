@@ -51,6 +51,7 @@ float getBowElbowTurn();
 float getCameraRotationAngle();
 float getCameraPitchAngle();
 void adjustCameraRotation(float amount);
+void adjustCameraPitch(float amount);
 float getAnimationTime();
 struct SwordArmPose {
     float shoulderTurnAngle;
