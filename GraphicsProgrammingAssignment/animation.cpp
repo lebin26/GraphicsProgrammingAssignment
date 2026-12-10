@@ -46,7 +46,7 @@ static double getTimeSecond()
 static void updateJump(double currentTimeSeconds)
 {
 	if (!jumping) return;
-	const float jumpTimeSeconds = currentTimeSeconds - jumpStart;
+	const float jumpTimeSeconds = static_cast<float>(currentTimeSeconds - jumpStart);
 	jumpHeight = jumpSpeed * jumpTimeSeconds - 0.5f * jumpGravity * jumpTimeSeconds * jumpTimeSeconds;
 	jumpPose.thighAngle = 19.0f * jumpHeight;
 	jumpPose.kneeAngle = 38.0f * jumpHeight;
@@ -224,7 +224,7 @@ void updateAnimation()
 	updateJump(currentFrameTime);
 	// Frame time
 	float deltaTime = 0.0f;
-	if (hasLastFrameTime) deltaTime = currentFrameTime - lastFrameTime;
+	if (hasLastFrameTime) deltaTime = static_cast<float>(currentFrameTime - lastFrameTime);
 	lastFrameTime = currentFrameTime;
 	hasLastFrameTime = true;
 	elapsedAnimationTime += deltaTime;
@@ -234,21 +234,21 @@ void updateAnimation()
 		swordRingAngle -= 360.0f;
 	}
 	if (swordSwingActive) {
-		swordSwingTime = currentFrameTime - swordSwingStart;
+		swordSwingTime = static_cast<float>(currentFrameTime - swordSwingStart);
 		if ((!isHoldingSword && !isHoldingSpear) || swordSwingTime >= weaponArmResetDuration + swordReturnTime) {
 			swordSwingActive = false;
 			resetArmAngles();
 		}
 	}
 	if (swordBlockActive) {
-		swordBlockTime = currentFrameTime - swordBlockStart;
+		swordBlockTime = static_cast<float>(currentFrameTime - swordBlockStart);
 		if ((!isHoldingSword && !isHoldingSpear) || swordBlockTime >= weaponArmResetDuration + blockReturnTime) {
 			swordBlockActive = false;
 			resetArmAngles();
 		}
 	}
 	if (bowActive) {
-		bowTime = currentFrameTime - bowStart;
+		bowTime = static_cast<float>(currentFrameTime - bowStart);
 		bowActive = bowTime < 1.75f;
 	}
 }

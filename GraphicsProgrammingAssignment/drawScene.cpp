@@ -218,7 +218,7 @@ void drawScene()
 			float stoneZ = z + (rand() / (float)RAND_MAX - 0.5f) * stoneSpacing * 0.9f;
 			float size = 0.18f + (rand() / (float)RAND_MAX) * 0.22f;
 			float height = size * 0.8f;
-			drawStone(stoneX, stoneZ, size, height, rand() % 360);
+			drawStone(stoneX, stoneZ, size, height, static_cast<float>(rand() % 360));
 		}
 	}
 
@@ -228,7 +228,7 @@ void drawScene()
 			float grassX = x + (rand() / (float)RAND_MAX - 0.5f) * grassSpacing * 0.9f;
 			float grassZ = z + (rand() / (float)RAND_MAX - 0.5f) * grassSpacing * 0.9f;
 			float size = 0.55f + (rand() / (float)RAND_MAX) * 0.5f;
-			drawGrassBlade(grassX, grassZ, rand() % 180, size);
+			drawGrassBlade(grassX, grassZ, static_cast<float>(rand() % 180), size);
 		}
 	}
 	glPopMatrix();
