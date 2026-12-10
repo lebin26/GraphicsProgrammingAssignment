@@ -277,7 +277,8 @@ void adjustCameraRotation(float amount)
 
 void adjustCameraPitch(float amount)
 {
-	cameraPitchAngle = std::clamp(cameraPitchAngle + amount, -85.0f, 85.0f);
+	// Keep the near plane above the ground at the lowest viewing angle.
+	cameraPitchAngle = std::clamp(cameraPitchAngle + amount, -5.0f, 85.0f);
 }
 
 float getAnimationTime()

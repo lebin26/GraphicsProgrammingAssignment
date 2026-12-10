@@ -33,36 +33,27 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		}
 		return 0;
 
-	case WM_SYSKEYUP:
-	case WM_KEYUP:
-		if (wParam == VK_MENU) return 0;
-		break;
-
-	case WM_SYSKEYDOWN:
-		if (wParam != VK_MENU) break;
-		[[fallthrough]];
-	case WM_KEYDOWN: {
-		const bool firstPress = (lParam & (1L << 30)) == 0;
+	case WM_KEYDOWN:
 		switch (wParam) {
 		case VK_ESCAPE: PostQuitMessage(0); break;
 
-		// Camera and projection
+			// Camera and projection
 		case VK_LEFT: adjustCameraRotation(-5.0f); break;
 		case VK_RIGHT: adjustCameraRotation(5.0f); break;
 		case VK_UP: adjustCameraPitch(5.0f); break;
 		case VK_DOWN: adjustCameraPitch(-5.0f); break;
-		case VK_RETURN:
-			if (firstPress) adjustCameraRotation(90.0f);
-			break;
+		case VK_RETURN: adjustCameraRotation(90.0f); break;
 		case VK_OEM_PLUS: adjustCameraZoom(0.1f); break;
 		case VK_OEM_MINUS: adjustCameraZoom(-0.1f); break;
 		case VK_SHIFT: toggleProjectionMode(); break;
 
-		// Sky and lighting
+			// Sky and lighting
 		case '4': skyTime = SkyTime::Day; break;
 		case '5': skyTime = SkyTime::Dusk; break;
 		case '6': skyTime = SkyTime::Night; break;
+
 		case 'L': toggleLighting(); break;
+
 		case VK_NUMPAD5: adjustLightPosition(0.0f, 0.5f, 0.0f); break;
 		case VK_NUMPAD4: adjustLightPosition(0.0f, -0.5f, 0.0f); break;
 		case VK_NUMPAD7: adjustLightPosition(-0.5f, 0.0f, 0.0f); break;
@@ -70,7 +61,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case VK_NUMPAD2: adjustLightPosition(0.0f, 0.0f, 0.5f); break;
 		case VK_NUMPAD1: adjustLightPosition(0.0f, 0.0f, -0.5f); break;
 
-		// Equipment and clothing
+			// Equipment and clothing
 		case '1':
 			isHoldingSword = false;
 			isHoldingSpear = false;
@@ -83,35 +74,37 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			isHoldingSword = false;
 			isHoldingSpear = true;
 			break;
-		case VK_MENU:
-			if (firstPress) {
-				if (isHoldingSpear) {
-					cycleSpearTexture();
-				}
-				else {
-					cycleSwordTexture();
-				}
+		case VK_TAB:
+			if (isHoldingSpear) {
+				cycleSpearTexture();
+			}
+			else {
+				cycleSwordTexture();
 			}
 			return 0;
 		case 'C':
-			if (firstPress) toggleClothingSet();
+			toggleClothingSet();
 			break;
 
-		// Character actions
-		case VK_SPACE:
-			if (firstPress) startJump();
+			// Character actions
+		case VK_SPACE: startJump(); break;
+		case 'B': startBow(); break;
+
+			// Head
+		case 'W':
+			if (headTilt > -20.0f) headTilt -= 5.0f;
 			break;
-		case 'B':
-			if (firstPress) startBow();
+		case 'S':
+			if (headTilt < 20.0f) headTilt += 5.0f;
+			break;
+		case 'A':
+			if (headTurn > -45.0f) headTurn -= 5.0f;
+			break;
+		case 'D':
+			if (headTurn < 45.0f) headTurn += 5.0f;
 			break;
 
-		// Head
-		case 'W': if (headTilt > -20.0f) headTilt -= 5.0f; break;
-		case 'S': if (headTilt < 20.0f) headTilt += 5.0f; break;
-		case 'A': if (headTurn > -45.0f) headTurn -= 5.0f; break;
-		case 'D': if (headTurn < 45.0f) headTurn += 5.0f; break;
-
-		// Left arm
+			// Left arm
 		case 'R':
 			if (leftShoulderAngle > -55.0f) {
 				leftShoulderAngle -= 5.0f;
@@ -133,7 +126,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			}
 			break;
 
-		// Right arm
+			// Right arm
 		case 'U':
 			if (rightShoulderAngle < 55.0f) {
 				rightShoulderAngle += 5.0f;
@@ -159,7 +152,6 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			break;
 		}
 		break;
-	}
 
 	default:
 		break;
