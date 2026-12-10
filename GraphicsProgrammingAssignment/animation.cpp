@@ -77,6 +77,7 @@ void startBow()
 float getBowLean()
 {
 	if (!bowActive) return 0.0f;
+	// Bow, hold, rise
 	if (bowTime < 0.80f) return (30.0f / 0.80f) * bowTime;
 	if (bowTime < 1.20f) return 30.0f;
 	return 30.0f - (30.0f / 0.55f) * (bowTime - 1.20f);
@@ -89,9 +90,16 @@ float getBowElbowTurn() { return getBowLean() * (10.0f / 30.0f); }
 const JumpingPose& getJumpPose() { return currentJumpPose; }
 float getJumpHeight() { return currentJumpHeight; }
 
-void startSwordSwing()
+static void resetArmAngles()
 {
-	if (bowActive || swordSwingActive || swordBlockActive) return;
+	leftShoulderAngle = 0.0f;
+	leftElbowAngle = 0.0f;
+	rightShoulderAngle = 0.0f;
+	rightElbowAngle = 0.0f;
+}
+
+static void prepareWeaponAction()
+{
 	weaponArmStartPose = { leftShoulderAngle, 0.0f, leftElbowAngle };
 	freeArmStartPose = { rightShoulderAngle + 14.0f * sinf(totalAnimationTime * 1.8f), 0.0f, rightElbowAngle };
 	if (leftShoulderAngle == 0.0f && leftElbowAngle == 0.0f &&
@@ -100,10 +108,13 @@ void startSwordSwing()
 	} else {
 		weaponArmResetDuration = weaponArmResetTime;
 	}
-	leftShoulderAngle = 0.0f;
-	leftElbowAngle = 0.0f;
-	rightShoulderAngle = 0.0f;
-	rightElbowAngle = 0.0f;
+	resetArmAngles();
+}
+
+void startSwordSwing()
+{
+	if (bowActive || swordSwingActive || swordBlockActive) return;
+	prepareWeaponAction();
 	swordSwingStart = getTimeSecond();
 	swordSwingTime = 0.0f;
 	swordSwingActive = true;
@@ -112,38 +123,28 @@ void startSwordSwing()
 void startSwordBlock()
 {
 	if (bowActive || swordBlockActive || swordSwingActive) return;
-	weaponArmStartPose = { leftShoulderAngle, 0.0f, leftElbowAngle };
-	freeArmStartPose = { rightShoulderAngle + 14.0f * sinf(totalAnimationTime * 1.8f), 0.0f, rightElbowAngle };
-	if (leftShoulderAngle == 0.0f && leftElbowAngle == 0.0f &&
-		rightShoulderAngle == 0.0f && rightElbowAngle == 0.0f) {
-		weaponArmResetDuration = 0.0f;
-	} else {
-		weaponArmResetDuration = weaponArmResetTime;
-	}
-	leftShoulderAngle = 0.0f;
-	leftElbowAngle = 0.0f;
-	rightShoulderAngle = 0.0f;
-	rightElbowAngle = 0.0f;
+	prepareWeaponAction();
 	swordBlockStart = getTimeSecond();
 	swordBlockTime = 0.0f;
 	swordBlockActive = true;
 }
 
-static SwordArmPose moveSwordPose(const SwordArmPose& startPose, const SwordArmPose& endPose, float elapsedSeconds, float durationSeconds)
+static SwordArmPose moveSwordPose(const SwordArmPose& startPose, const SwordArmPose& endPose, float deltaTime, float durationSeconds)
 {
 	const float shoulderTurnSpeed = (endPose.shoulderTurnAngle - startPose.shoulderTurnAngle) / durationSeconds;
 	const float shoulderSweepSpeed = (endPose.shoulderSweepAngle - startPose.shoulderSweepAngle) / durationSeconds;
 	const float elbowTurnSpeed = (endPose.elbowTurnAngle - startPose.elbowTurnAngle) / durationSeconds;
 	return {
-		startPose.shoulderTurnAngle + shoulderTurnSpeed * elapsedSeconds,
-		startPose.shoulderSweepAngle + shoulderSweepSpeed * elapsedSeconds,
-		startPose.elbowTurnAngle + elbowTurnSpeed * elapsedSeconds
+		startPose.shoulderTurnAngle + shoulderTurnSpeed * deltaTime,
+		startPose.shoulderSweepAngle + shoulderSweepSpeed * deltaTime,
+		startPose.elbowTurnAngle + elbowTurnSpeed * deltaTime
 	};
 }
 
 SwordArmPose getSwordArmPose()
 {
 	if (swordBlockActive) {
+		// Block pose
 		const SwordArmPose resting = {};
 		if (swordBlockTime < weaponArmResetDuration) {
 			return moveSwordPose(weaponArmStartPose, resting, swordBlockTime, weaponArmResetDuration);
@@ -160,6 +161,7 @@ SwordArmPose getSwordArmPose()
 		return moveSwordPose(blockPose, resting, blockTime - blockStayTime, blockReturnTime - blockStayTime);
 	}
 	if (!swordSwingActive) return { leftShoulderAngle, 0.0f, leftElbowAngle };
+	// Swing pose
 	const SwordArmPose resting = {};
 	if (swordSwingTime < weaponArmResetDuration) {
 		return moveSwordPose(weaponArmStartPose, resting, swordSwingTime, weaponArmResetDuration);
@@ -190,29 +192,15 @@ SwordArmPose getOtherArmPose()
 	if ((swordSwingActive || swordBlockActive) && actionTime < weaponArmResetDuration) {
 		return moveSwordPose(freeArmStartPose, {}, actionTime, weaponArmResetDuration);
 	}
+	// Spear block and idle
 	const float idleSweep = 14.0f * sinf(totalAnimationTime * 1.8f);
 	float blockTurnAngle = 0.0f;
-	float blockSweepAngle = 0.0f;
-	if (isHoldingSpear && swordBlockActive && swordBlockTime >= weaponArmResetDuration) {
-		const float blockTime = swordBlockTime - weaponArmResetDuration;
-		const float fullBlockTurn = 75.0f;
-		const float fullBlockSweep = -60.0f;
-		if (blockTime < blockStartTime) {
-			blockTurnAngle = (fullBlockTurn / blockStartTime) * blockTime;
-			blockSweepAngle = (fullBlockSweep / blockStartTime) * blockTime;
-		} else if (blockTime < blockStayTime) {
-			blockTurnAngle = fullBlockTurn;
-			blockSweepAngle = fullBlockSweep;
-		} else {
-			const float returnTime = blockTime - blockStayTime;
-			blockTurnAngle = fullBlockTurn - (fullBlockTurn / (blockReturnTime - blockStayTime)) * returnTime;
-			blockSweepAngle = fullBlockSweep - (fullBlockSweep / (blockReturnTime - blockStayTime)) * returnTime;
-		}
-	}
+	if (isHoldingSpear) blockTurnAngle = getSwordBlockAngle();
+	const float blockSweepAngle = blockTurnAngle * (-60.0f / 75.0f);
 	return {
-		rightShoulderAngle + blockTurnAngle + getBowArmTurn(),
+		rightShoulderAngle + blockTurnAngle,
 		idleSweep + blockSweepAngle,
-		rightElbowAngle + getBowElbowTurn()
+		rightElbowAngle
 	};
 }
 
@@ -230,13 +218,14 @@ void updateAnimation()
 {
 	const double currentFrameTime = getTimeSecond();
 	updateJump(currentFrameTime);
-	float elapsedSeconds = 0.0f;
-	if (hasLastFrameTime) elapsedSeconds = currentFrameTime - lastFrameTime;
+	// Frame time
+	float deltaTime = 0.0f;
+	if (hasLastFrameTime) deltaTime = currentFrameTime - lastFrameTime;
 	lastFrameTime = currentFrameTime;
 	hasLastFrameTime = true;
-	totalAnimationTime += elapsedSeconds;
+	totalAnimationTime += deltaTime;
 
-	swordRingAngle += 42.0f * elapsedSeconds;
+	swordRingAngle += 42.0f * deltaTime;
 	if (swordRingAngle >= 360.0f) {
 		swordRingAngle -= 360.0f;
 	}
@@ -244,20 +233,14 @@ void updateAnimation()
 		swordSwingTime = currentFrameTime - swordSwingStart;
 		if ((!isHoldingSword && !isHoldingSpear) || swordSwingTime >= weaponArmResetDuration + swordReturnTime) {
 			swordSwingActive = false;
-			leftShoulderAngle = 0.0f;
-			leftElbowAngle = 0.0f;
-			rightShoulderAngle = 0.0f;
-			rightElbowAngle = 0.0f;
+			resetArmAngles();
 		}
 	}
 	if (swordBlockActive) {
 		swordBlockTime = currentFrameTime - swordBlockStart;
 		if ((!isHoldingSword && !isHoldingSpear) || swordBlockTime >= weaponArmResetDuration + blockReturnTime) {
 			swordBlockActive = false;
-			leftShoulderAngle = 0.0f;
-			leftElbowAngle = 0.0f;
-			rightShoulderAngle = 0.0f;
-			rightElbowAngle = 0.0f;
+			resetArmAngles();
 		}
 	}
 	if (bowActive) {
@@ -288,13 +271,16 @@ float getAnimationTime()
 	return totalAnimationTime;
 }
 
-float getSwordBlockAmount()
+float getSwordBlockAngle()
 {
 	if (!swordBlockActive || swordBlockTime < weaponArmResetDuration) return 0.0f;
 	const float blockTime = swordBlockTime - weaponArmResetDuration;
-	if (blockTime < blockStartTime) return blockTime / blockStartTime;
-	if (blockTime < blockStayTime) return 1.0f;
-	return 1.0f - (blockTime - blockStayTime) / (blockReturnTime - blockStayTime);
+	const float maximumBlockAngle = 75.0f;
+
+	if (blockTime < blockStartTime) return (maximumBlockAngle / blockStartTime) * blockTime;
+	if (blockTime < blockStayTime) return maximumBlockAngle;
+	const float returnTime = blockTime - blockStayTime;
+	return maximumBlockAngle - (maximumBlockAngle / (blockReturnTime - blockStayTime)) * returnTime;
 }
 
 void drawOrbitingSwords()
@@ -305,6 +291,7 @@ void drawOrbitingSwords()
 	const float bodyAngle = (getJumpPose().bodyLeanAngle + getBowLean()) * 3.14159265f / 180.0f;
 	const float bodyPivotY = 0.75f * (-0.80f + 0.65f * 0.62f);
 	const float bodyHeightOffset = (centerY - bodyPivotY) * (cosf(bodyAngle) - 1.0f) - swordCenterZ * sinf(bodyAngle);
+
 	const float verticalMovement = getJumpHeight() + bodyHeightOffset;
 	for (int swordNumber = 0; swordNumber < swordCount; ++swordNumber) {
 		float swordAngle = swordRingAngle + swordNumber * (360.0f / swordCount);

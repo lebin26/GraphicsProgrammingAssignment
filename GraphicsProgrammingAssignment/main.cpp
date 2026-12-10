@@ -12,7 +12,7 @@ float leftElbowAngle = 0.0f;
 float rightShoulderAngle = 0.0f;
 float rightElbowAngle = 0.0f;
 
-// Positive elbow rotation lowers the hand and swings it toward the torso.
+// Positive elbow angles lower the hand
 static const float maxElbowAngle = 25.0f;
 static const float minElbowAngle = -70.0f;
 
@@ -39,9 +39,9 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 	case WM_KEYDOWN:
 		switch (wParam) {
 		case VK_ESCAPE: PostQuitMessage(0); break;
-		case '7': setSkyTime(SkyTime::Day); break;
-		case '8': setSkyTime(SkyTime::Dusk); break;
-		case '9': setSkyTime(SkyTime::Night); break;
+		case '7': skyTime = SkyTime::Day; break;
+		case '8': skyTime = SkyTime::Dusk; break;
+		case '9': skyTime = SkyTime::Night; break;
 		case 'S':
 			if (isHoldingSword) {
 				isHoldingSword = false;
@@ -60,7 +60,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case VK_OEM_MINUS:
 		case VK_SUBTRACT: adjustCameraZoom(-0.1f); break;
 		case 'J':
-			// 大小写共用虚拟键码，长按时忽略重复消息。
+			// 长按时忽略重复按键。
 			if ((lParam & (1L << 30)) == 0) startJump();
 			break;
 		case 'B':
@@ -92,7 +92,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case '3': if (headTurn > -45.0f) headTurn -= 5.0f; break;
 		case '4': if (headTurn < 45.0f) headTurn += 5.0f; break;
 
-		// Left arm: E/Q at the shoulder, D/F at the elbow.
+		// Left arm controls
 		case 'E':
 			if (leftShoulderAngle > -55.0f) {
 				leftShoulderAngle -= 5.0f;
@@ -114,7 +114,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			}
 			break;
 
-		// Right arm: I/O at the shoulder, K/L at the elbow.
+		// Right arm controls
 		case 'I':
 			if (rightShoulderAngle < 55.0f) {
 				rightShoulderAngle += 5.0f;
@@ -162,10 +162,10 @@ bool initPixelFormat(HDC hdc)
 	pfd.nSize = sizeof(PIXELFORMATDESCRIPTOR);
 	pfd.nVersion = 1;
 
-	// choose pixel format returns the number most similar pixel format available
+	// Choose pixel format
 	int n = ChoosePixelFormat(hdc, &pfd);
 
-	// set pixel format returns whether it sucessfully set the pixel format
+	// Set pixel format
 	if (SetPixelFormat(hdc, n, &pfd))
 	{
 		return true;
@@ -223,7 +223,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int nCmdShow)
 	initPixelFormat(hdc);
 	HGLRC hglrc = wglCreateContext(hdc);
 	if (!wglMakeCurrent(hdc, hglrc)) return false;
-	initialize(hWnd);	// Initialization
+	initialize(hWnd);
 	ShowWindow(hWnd, nCmdShow);
 	MSG msg;
 	ZeroMemory(&msg, sizeof(msg));

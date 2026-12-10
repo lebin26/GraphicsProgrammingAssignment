@@ -27,6 +27,7 @@ void cycleSwordTexture();
 void drawHead();
 
 void drawBody();
+void drawArmsWithEquipment(bool drawHeldSword, bool drawHeldSpear);
 
 
 void drawLegs();
@@ -35,7 +36,7 @@ void drawCharacter();
 void toggleClothingSet();
 void drawScene(float cameraAngle);
 enum class SkyTime { Day, Dusk, Night };
-void setSkyTime(SkyTime time);
+extern SkyTime skyTime;
 void updateAnimation();
 struct JumpingPose {
     float thighAngle, kneeAngle, bodyLeanAngle, armSwingAngle, armSpreadAngle;
@@ -62,7 +63,7 @@ void startSwordBlock();
 SwordArmPose getSwordArmPose();
 SwordArmPose getOtherArmPose();
 float getSpearThrustAngle();
-float getSwordBlockAmount();
+float getSwordBlockAngle();
 void drawOrbitingSwords();
 void resizeViewport(int width, int height);
 void adjustCameraZoom(float amount);
@@ -71,12 +72,7 @@ void applyViewportProjection();
 void applyViewportCamera();
 bool usesPerspectiveProjection();
 void applyLighting();
-void setLightingTime(SkyTime time);
-void surfaceNormal(float x, float y, float z);
 void surfaceColor(float r, float g, float b);
-void applyQuadricLight();
 bool isModelLightingEnabled();
-void setModelLightingEnabled(bool enabled);
-void setFaceShading(bool enabled);
 void toggleLighting();
 void adjustLightPosition(float x, float y, float z);

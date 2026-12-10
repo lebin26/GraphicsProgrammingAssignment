@@ -1,7 +1,7 @@
 #include "main.hpp"
 #include "textureManager.hpp"
 
-static SkyTime skyTime = SkyTime::Day;
+SkyTime skyTime = SkyTime::Day;
 
 static const ManagedTextureSlot skyFaces[][6] = {
         {TEXTURE_SKY_BACK, TEXTURE_SKY_FRONT, TEXTURE_SKY_LEFT,
@@ -14,7 +14,7 @@ static const ManagedTextureSlot skyFaces[][6] = {
 
     static void drawSkyFace(ManagedTextureSlot slot, const GLfloat (&corners)[4][3])
     {
-        // Sample the edge texels without wrapping to the opposite edge of a face.
+        // Keep sky texture edges inside each face
         const float edge = 0.5f / 512.0f;
         const GLfloat uv[4][2] = {
             {edge, edge}, {1.0f - edge, edge},
@@ -22,27 +22,24 @@ static const ManagedTextureSlot skyFaces[][6] = {
         };
 
         bindTexture(slot);
-        const GLboolean surfaceLightingEnabled_1 = glIsEnabled(GL_LIGHTING);
-        glDisable(GL_LIGHTING);
         glBegin(GL_QUADS);
         for (int i = 0; i < 4; ++i) {
             glTexCoord2f(uv[i][0], uv[i][1]);
             glVertex3f(corners[i][0], corners[i][1], corners[i][2]);
         }
         glEnd();
-        if (surfaceLightingEnabled_1) glEnable(GL_LIGHTING);
     }
 
     static void drawSky(float cameraAngle)
     {
         const float s = 10.0f;
-        const bool lightingWasEnabled = isModelLightingEnabled();
+        const bool lightingWasEnabled = glIsEnabled(GL_LIGHTING);
 
         glDisable(GL_DEPTH_TEST);
-        setModelLightingEnabled(false);
+        glDisable(GL_LIGHTING);
         surfaceColor(1.0f, 1.0f, 1.0f);
 
-        // In orthographic mode, select the inward faces visible along the view axis.
+        // Select visible sky faces
         const bool perspective = usesPerspectiveProjection();
         const float radians = cameraAngle * 3.14159265f / 180.0f;
         const float frontToBack = cosf(radians);
@@ -73,8 +70,6 @@ static const ManagedTextureSlot skyFaces[][6] = {
 		if (skyTime == SkyTime::Night) {
 			glPointSize(3.0f);
 			surfaceColor(1.0f, 0.96f, 0.78f);
-			const GLboolean surfaceLightingEnabled_2 = glIsEnabled(GL_LIGHTING);
-			glDisable(GL_LIGHTING);
 			glBegin(GL_POINTS);
 				glVertex3f(-7.0f, 6.0f, -9.9f);
 				glVertex3f(-4.2f, 7.5f, -9.9f);
@@ -83,12 +78,11 @@ static const ManagedTextureSlot skyFaces[][6] = {
 				glVertex3f(6.4f, 4.8f, -9.9f);
 				glVertex3f(0.8f, 2.8f, -9.9f);
 			glEnd();
-			if (surfaceLightingEnabled_2) glEnable(GL_LIGHTING);
 			glPointSize(1.0f);
 		}
         glEnable(GL_DEPTH_TEST);
         if (lightingWasEnabled) {
-            setModelLightingEnabled(true);
+            glEnable(GL_LIGHTING);
         }
     }
 
@@ -97,15 +91,13 @@ static const ManagedTextureSlot skyFaces[][6] = {
         const float floorY = -0.98f;
         const float floorExtent = 100.0f;
 
-        // Draw an opaque ground plane large enough to fill the camera view.
+        // Ground plane
         if (bindTexture(TEXTURE_GRASS_TILE)) {
             surfaceColor(1.0f, 1.0f, 1.0f);
         } else {
             surfaceColor(0.28f, 0.42f, 0.22f);
         }
-        surfaceNormal(0.0f, 1.0f, 0.0f);
-        const GLboolean surfaceLightingEnabled_3 = glIsEnabled(GL_LIGHTING);
-        glDisable(GL_LIGHTING);
+        glNormal3f(0.0f, 1.0f, 0.0f);
         glBegin(GL_QUADS);
             glTexCoord2f(0.0f, 0.0f);
             glVertex3f(-floorExtent, floorY, -floorExtent);
@@ -116,7 +108,6 @@ static const ManagedTextureSlot skyFaces[][6] = {
             glTexCoord2f(100.0f, 0.0f);
             glVertex3f( floorExtent, floorY, -floorExtent);
         glEnd();
-        if (surfaceLightingEnabled_3) glEnable(GL_LIGHTING);
         unbindTexture();
     }
 
@@ -133,29 +124,23 @@ static const ManagedTextureSlot skyFaces[][6] = {
         glScalef(size, height, size * 0.85f);
         surfaceColor(0.55f, 0.53f, 0.49f);
 
-        surfaceNormal(0.0f, 1.0f, 0.0f);
-        const GLboolean surfaceLightingEnabled_4 = glIsEnabled(GL_LIGHTING);
-        glDisable(GL_LIGHTING);
+        glNormal3f(0.0f, 1.0f, 0.0f);
         glBegin(GL_POLYGON);
         for (int i = 5; i >= 0; --i) {
             glVertex3f(edge[i][0], 0.5f, edge[i][1]);
         }
         glEnd();
-        if (surfaceLightingEnabled_4) glEnable(GL_LIGHTING);
 
         for (int i = 0; i < 6; ++i) {
             int next = (i + 1) % 6;
-            surfaceNormal(edge[next][1] - edge[i][1], 0.0f,
+            glNormal3f(edge[next][1] - edge[i][1], 0.0f,
                        -(edge[next][0] - edge[i][0]));
-            const GLboolean surfaceLightingEnabled_5 = glIsEnabled(GL_LIGHTING);
-            glDisable(GL_LIGHTING);
             glBegin(GL_POLYGON);
                 glVertex3f(edge[i][0], 0.5f, edge[i][1]);
                 glVertex3f(edge[next][0], 0.5f, edge[next][1]);
                 glVertex3f(edge[next][0] * 1.15f, 0.0f, edge[next][1] * 1.15f);
                 glVertex3f(edge[i][0] * 1.15f, 0.0f, edge[i][1] * 1.15f);
             glEnd();
-            if (surfaceLightingEnabled_5) glEnable(GL_LIGHTING);
         }
 
         surfaceColor(0.35f, 0.34f, 0.32f);
@@ -180,17 +165,14 @@ static const ManagedTextureSlot skyFaces[][6] = {
                   0.0f, 0.0f, 1.0f);
         glScalef(size, size, size);
         surfaceColor(0.33f, 0.70f, 0.20f);
-        surfaceNormal(0.25f, 0.95f, 0.0f);
         for (int blade = 0; blade < 2; ++blade) {
-            const GLboolean surfaceLightingEnabled_7 = glIsEnabled(GL_LIGHTING);
-            glDisable(GL_LIGHTING);
+            if (blade == 1) glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
+            glNormal3f(0.0f, 0.0f, 1.0f);
             glBegin(GL_TRIANGLES);
                 glVertex3f(-0.08f, 0.0f, 0.0f);
                 glVertex3f(0.08f, 0.0f, 0.0f);
                 glVertex3f(0.0f, 0.38f, 0.0f);
             glEnd();
-            if (surfaceLightingEnabled_7) glEnable(GL_LIGHTING);
-            glRotatef(90.0f, 0.0f, 1.0f, 0.0f);
         }
         glPopMatrix();
     }
@@ -198,9 +180,7 @@ static const ManagedTextureSlot skyFaces[][6] = {
     static void drawPathEdge()
     {
         surfaceColor(0.48f, 0.44f, 0.37f);
-        surfaceNormal(0.0f, 1.0f, 0.0f);
-        const GLboolean surfaceLightingEnabled_8 = glIsEnabled(GL_LIGHTING);
-        glDisable(GL_LIGHTING);
+        glNormal3f(0.0f, 1.0f, 0.0f);
         glBegin(GL_TRIANGLE_STRIP);
             glVertex3f(-2.0f, -0.96f, -1.25f);
             glVertex3f(-2.0f, -0.96f, -1.36f);
@@ -213,13 +193,7 @@ static const ManagedTextureSlot skyFaces[][6] = {
             glVertex3f(2.0f, -0.96f, -1.26f);
             glVertex3f(2.0f, -0.96f, -1.37f);
         glEnd();
-        if (surfaceLightingEnabled_8) glEnable(GL_LIGHTING);
     }
-void setSkyTime(SkyTime time)
-{
-    skyTime = time;
-    setLightingTime(time);
-}
 
 void drawScene(float cameraAngle)
 {
