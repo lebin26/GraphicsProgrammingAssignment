@@ -3,6 +3,7 @@
 #include <string>
 
 static GLuint loadedTextureIds[TEXTURE_COUNT] = {};
+static bool texture2DEnabled = false;
 
 bool loadAllTextures(const char* directory)
 {
@@ -11,41 +12,41 @@ bool loadAllTextures(const char* directory)
 		ManagedTextureSlot slot;
 		const char* path;
 	} textures[] = {
-		{TEXTURE_SWORD_1, "Sword\\SwordTexture1.bmp"},
-		{TEXTURE_SWORD_2, "Sword\\SwordTexture2.bmp"},
-		{TEXTURE_SWORD_3, "Sword\\SwordTexture3.bmp"},
-		{TEXTURE_SWORD_4, "Sword\\SwordTexture4.bmp"},
-		{TEXTURE_SPEAR_METAL, "Spear\\SpearMetal.bmp"},
-		{TEXTURE_SPEAR_WOOD, "Spear\\SpearWood.bmp"},
-		{TEXTURE_GRASS_TILE, "grass_tile.bmp"},
-		{TEXTURE_SKY_BACK, "Sky\\back.bmp"},
-		{TEXTURE_SKY_FRONT, "Sky\\front.bmp"},
-		{TEXTURE_SKY_LEFT, "Sky\\left.bmp"},
-		{TEXTURE_SKY_RIGHT, "Sky\\right.bmp"},
-		{TEXTURE_SKY_TOP, "Sky\\top.bmp"},
-		{TEXTURE_SKY_BOTTOM, "Sky\\bottom.bmp"},
-		{TEXTURE_SKY_DUSK_BACK, "Sky\\dusk_back.bmp"},
-		{TEXTURE_SKY_DUSK_FRONT, "Sky\\dusk_front.bmp"},
-		{TEXTURE_SKY_DUSK_LEFT, "Sky\\dusk_left.bmp"},
-		{TEXTURE_SKY_DUSK_RIGHT, "Sky\\dusk_right.bmp"},
-		{TEXTURE_SKY_DUSK_TOP, "Sky\\dusk_top.bmp"},
-		{TEXTURE_SKY_DUSK_BOTTOM, "Sky\\dusk_bottom.bmp"},
-		{TEXTURE_SKY_NIGHT_BACK, "Sky\\night_back.bmp"},
-		{TEXTURE_SKY_NIGHT_FRONT, "Sky\\night_front.bmp"},
-		{TEXTURE_SKY_NIGHT_LEFT, "Sky\\night_left.bmp"},
-		{TEXTURE_SKY_NIGHT_RIGHT, "Sky\\night_right.bmp"},
-		{TEXTURE_SKY_NIGHT_TOP, "Sky\\night_top.bmp"},
-		{TEXTURE_SKY_NIGHT_BOTTOM, "Sky\\night_bottom.bmp"},
-		{TEXTURE_CLOTH_BLUE_OUTFIT, "Clothes\\Blue_Outfit.bmp"},
-		{TEXTURE_CLOTH_BLUE_ARMS_LEGS, "Clothes\\Blue_ArmsLegs.bmp"},
-		{TEXTURE_CLOTH_RED_OUTFIT, "Clothes\\Red_Outfit.bmp"},
-		{TEXTURE_CLOTH_RED_ARMS_LEGS, "Clothes\\Red_ArmsLegs.bmp"}
+		{ TEXTURE_SWORD_1, "Sword\\SwordTexture1.bmp" },
+		{ TEXTURE_SWORD_2, "Sword\\SwordTexture2.bmp" },
+		{ TEXTURE_SWORD_3, "Sword\\SwordTexture3.bmp" },
+		{ TEXTURE_SWORD_4, "Sword\\SwordTexture4.bmp" },
+		{ TEXTURE_SPEAR_METAL, "Spear\\SpearMetal.bmp" },
+		{ TEXTURE_SPEAR_WOOD, "Spear\\SpearWood.bmp" },
+		{ TEXTURE_GRASS_TILE, "grass_tile.bmp" },
+		{ TEXTURE_SKY_BACK, "Sky\\back.bmp" },
+		{ TEXTURE_SKY_FRONT, "Sky\\front.bmp" },
+		{ TEXTURE_SKY_LEFT, "Sky\\left.bmp" },
+		{ TEXTURE_SKY_RIGHT, "Sky\\right.bmp" },
+		{ TEXTURE_SKY_TOP, "Sky\\top.bmp" },
+		{ TEXTURE_SKY_BOTTOM, "Sky\\bottom.bmp" },
+		{ TEXTURE_SKY_DUSK_BACK, "Sky\\dusk_back.bmp" },
+		{ TEXTURE_SKY_DUSK_FRONT, "Sky\\dusk_front.bmp" },
+		{ TEXTURE_SKY_DUSK_LEFT, "Sky\\dusk_left.bmp" },
+		{ TEXTURE_SKY_DUSK_RIGHT, "Sky\\dusk_right.bmp" },
+		{ TEXTURE_SKY_DUSK_TOP, "Sky\\dusk_top.bmp" },
+		{ TEXTURE_SKY_DUSK_BOTTOM, "Sky\\dusk_bottom.bmp" },
+		{ TEXTURE_SKY_NIGHT_BACK, "Sky\\night_back.bmp" },
+		{ TEXTURE_SKY_NIGHT_FRONT, "Sky\\night_front.bmp" },
+		{ TEXTURE_SKY_NIGHT_LEFT, "Sky\\night_left.bmp" },
+		{ TEXTURE_SKY_NIGHT_RIGHT, "Sky\\night_right.bmp" },
+		{ TEXTURE_SKY_NIGHT_TOP, "Sky\\night_top.bmp" },
+		{ TEXTURE_SKY_NIGHT_BOTTOM, "Sky\\night_bottom.bmp" },
+		{ TEXTURE_CLOTH_BLUE_OUTFIT, "Clothes\\Blue_Outfit.bmp" },
+		{ TEXTURE_CLOTH_BLUE_ARMS_LEGS, "Clothes\\Blue_ArmsLegs.bmp" },
+		{ TEXTURE_CLOTH_RED_OUTFIT, "Clothes\\Red_Outfit.bmp" },
+		{ TEXTURE_CLOTH_RED_ARMS_LEGS, "Clothes\\Red_ArmsLegs.bmp" }
 	};
 
 	bool allTexturesLoaded = true;
-	for (const auto& texture : textures) {
-		const std::string path = textureFolder + texture.path;
-		if (!loadTexture(texture.slot, path.c_str())) {
+	for (int i = 0; i < sizeof(textures) / sizeof(textures[0]); ++i) {
+		const std::string path = textureFolder + textures[i].path;
+		if (!loadTexture(textures[i].slot, path.c_str())) {
 			allTexturesLoaded = false;
 		}
 	}
@@ -95,6 +96,11 @@ bool loadTexture(ManagedTextureSlot slot, const char* fileName)
 	return true;
 }
 
+bool isTexture2DEnabled()
+{
+	return texture2DEnabled;
+}
+
 bool bindTexture(ManagedTextureSlot slot)
 {
 	if (slot < 0 || slot >= TEXTURE_COUNT || loadedTextureIds[slot] == 0) {
@@ -103,6 +109,7 @@ bool bindTexture(ManagedTextureSlot slot)
 	}
 
 	glEnable(GL_TEXTURE_2D);
+	texture2DEnabled = true;
 	glBindTexture(GL_TEXTURE_2D, loadedTextureIds[slot]);
 	return true;
 }
@@ -111,6 +118,7 @@ void unbindTexture()
 {
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glDisable(GL_TEXTURE_2D);
+	texture2DEnabled = false;
 }
 
 void deleteTexture(ManagedTextureSlot slot)
@@ -120,4 +128,3 @@ void deleteTexture(ManagedTextureSlot slot)
 		loadedTextureIds[slot] = 0;
 	}
 }
-

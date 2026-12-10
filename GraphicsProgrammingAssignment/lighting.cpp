@@ -1,27 +1,28 @@
 #include "main.hpp"
 
 static bool useLighting = true;
+static bool lightingEnabled = false;
 
 
 static GLfloat ambientLights[3][4] = {
-	{0.07f, 0.07f, 0.08f, 1.0f},
-	{0.07f, 0.05f, 0.07f, 1.0f},
-	{0.01f, 0.02f, 0.04f, 1.0f}
+	{ 0.10f, 0.10f, 0.11f, 1.0f }, // Day
+	{ 0.07f, 0.05f, 0.07f, 1.0f }, // Noon
+	{ 0.01f, 0.02f, 0.04f, 1.0f }  // Night
 };
 static GLfloat diffuseLights[3][4] = {
-	{0.85f, 0.81f, 0.72f, 1.0f},
-	{0.88f, 0.52f, 0.32f, 1.0f},
-	{0.35f, 0.46f, 0.65f, 1.0f}
+	{ 0.85f, 0.81f, 0.72f, 1.0f }, // Day
+	{ 0.88f, 0.52f, 0.32f, 1.0f }, // Noon
+	{ 0.35f, 0.46f, 0.65f, 1.0f }  // Night
 };
 static GLfloat lightPositions[3][4] = {
-	{-0.80f, 1.20f, 0.90f, 0.0f},
-	{-1.00f, 0.35f, 0.45f, 0.0f},
-	{0.85f, 1.00f, 0.30f, 0.0f}
+	{ -0.650f, 0.8f, 0.90f, 0.0f }, // Day
+	{ -1.00f, 0.35f, 0.45f, 0.0f }, // Noon
+	{ 0.85f, 1.00f, 0.30f, 0.0f }   // Night
 };
 
 void surfaceColor(float red, float green, float blue)
 {
-	const GLfloat materialColor[4] = {red, green, blue, 1.0f};
+	const GLfloat materialColor[4] = { red, green, blue, 1.0f };
 	glColor3f(red, green, blue);
 	glMaterialfv(GL_FRONT, GL_AMBIENT, materialColor);
 	glMaterialfv(GL_FRONT, GL_DIFFUSE, materialColor);
@@ -29,7 +30,21 @@ void surfaceColor(float red, float green, float blue)
 	glMaterialfv(GL_BACK, GL_DIFFUSE, materialColor);
 }
 
+bool isLightingEnabled()
+{
+	return lightingEnabled;
+}
 
+void setLightingEnabled(bool enabled)
+{
+	if (enabled) {
+		glEnable(GL_LIGHTING);
+	}
+	else {
+		glDisable(GL_LIGHTING);
+	}
+	lightingEnabled = enabled;
+}
 
 void applyLighting()
 {
@@ -38,11 +53,7 @@ void applyLighting()
 	glLightfv(GL_LIGHT0, GL_AMBIENT, ambientLights[lightingIndex]);
 	glLightfv(GL_LIGHT0, GL_DIFFUSE, diffuseLights[lightingIndex]);
 	glLightfv(GL_LIGHT0, GL_POSITION, lightPositions[lightingIndex]);
-	if (useLighting) {
-		glEnable(GL_LIGHTING);
-	} else {
-		glDisable(GL_LIGHTING);
-	}
+	setLightingEnabled(useLighting);
 }
 
 

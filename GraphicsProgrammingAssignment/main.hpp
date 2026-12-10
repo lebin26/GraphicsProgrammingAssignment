@@ -72,6 +72,8 @@ void applyViewportProjection();
 void applyViewportCamera();
 bool usesPerspectiveProjection();
 void applyLighting();
+bool isLightingEnabled();
+void setLightingEnabled(bool enabled);
 void surfaceColor(float r, float g, float b);
 bool isModelLightingEnabled();
 void toggleLighting();

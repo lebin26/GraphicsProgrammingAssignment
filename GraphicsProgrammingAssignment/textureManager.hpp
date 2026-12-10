@@ -38,6 +38,7 @@ enum ManagedTextureSlot
 
 bool loadTexture(ManagedTextureSlot slot, const char* fileName);
 bool loadAllTextures(const char* directory);
+bool isTexture2DEnabled();
 bool bindTexture(ManagedTextureSlot slot);
 void unbindTexture();
 void deleteTexture(ManagedTextureSlot slot);

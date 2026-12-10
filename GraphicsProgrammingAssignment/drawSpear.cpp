@@ -1,115 +1,105 @@
 #include "main.hpp"
 #include "textureManager.hpp"
 
-	static bool useMetalSpear = false;
+static bool useMetalSpear = false;
 
-	static void drawSpearRing(GLUquadricObj* quadric, float y, float length, float radius, float red, float green, float blue, bool useTexture = false, ManagedTextureSlot texture = TEXTURE_SPEAR_WOOD)
-	{
-		glPushMatrix();
-		glTranslatef(0.0f, y, 0.0f);
-		glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-		surfaceColor(red, green, blue);
-		if (useTexture && bindTexture(texture)) {
-			gluQuadricTexture(quadric, GL_TRUE);
-		}
-		gluCylinder(quadric, radius, radius, length, 12, 1);
-		if (useTexture) {
-			gluQuadricTexture(quadric, GL_FALSE);
-			unbindTexture();
-		}
-		glPopMatrix();
+static void drawSpearRing(GLUquadricObj* quadric, float y, float length, float radius, float red, float green, float blue, bool useTexture = false, ManagedTextureSlot texture = TEXTURE_SPEAR_WOOD)
+{
+	glPushMatrix();
+	glTranslatef(0.0f, y, 0.0f);
+	glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
+	surfaceColor(red, green, blue);
+	if (useTexture && bindTexture(texture)) {
+		gluQuadricTexture(quadric, true);
 	}
-
-	static void drawSpearHead()
-	{
-		// Spearhead front
-		bindTexture(TEXTURE_SPEAR_METAL);
-		surfaceColor(1.0f, 1.0f, 1.0f);
-		glNormal3f(0.0f, 0.35f, 1.0f);
-		glBegin(GL_TRIANGLES);
-		glTexCoord2f(0.5f, 1.0f);
-		glVertex3f(0.0f, 2.20f, 0.0f);
-		glTexCoord2f(0.0f, 0.0f);
-		glVertex3f(-0.20f, 1.57f, 0.0f);
-		glTexCoord2f(0.5f, 0.18f);
-		glVertex3f(0.0f, 1.48f, 0.10f);
-
-		glTexCoord2f(0.5f, 1.0f);
-		glVertex3f(0.0f, 2.20f, 0.0f);
-		glTexCoord2f(0.5f, 0.18f);
-		glVertex3f(0.0f, 1.48f, 0.10f);
-		glTexCoord2f(1.0f, 0.0f);
-		glVertex3f(0.20f, 1.57f, 0.0f);
-
-		glEnd();
-
-		surfaceColor(0.8f, 0.9f, 0.95f);
-		glNormal3f(0.0f, 0.0f, -1.0f);
-		glBegin(GL_TRIANGLES);
-		glTexCoord2f(0.5f, 1.0f);
-		glVertex3f(0.0f, 2.20f, 0.0f);
-		glTexCoord2f(1.0f, 0.0f);
-		glVertex3f(0.20f, 1.57f, 0.0f);
-		glTexCoord2f(0.0f, 0.0f);
-		glVertex3f(-0.20f, 1.57f, 0.0f);
-		glEnd();
-
-		// Spearhead side blades
-		surfaceColor(1.0f, 1.0f, 1.0f);
-		glNormal3f(0.0f, 0.0f, 1.0f);
-		glBegin(GL_TRIANGLES);
-		glTexCoord2f(0.0f, 0.75f);
-		glVertex3f(-0.12f, 1.56f, 0.035f);
-		glTexCoord2f(0.9f, 0.05f);
-		glVertex3f(-0.37f, 1.31f, 0.015f);
-		glTexCoord2f(1.0f, 0.55f);
-		glVertex3f(-0.08f, 1.38f, 0.07f);
-		glTexCoord2f(0.0f, 0.75f);
-		glVertex3f(0.12f, 1.56f, 0.035f);
-		glTexCoord2f(1.0f, 0.55f);
-		glVertex3f(0.08f, 1.38f, 0.07f);
-		glTexCoord2f(0.9f, 0.05f);
-		glVertex3f(0.37f, 1.31f, 0.015f);
-		glEnd();
+	gluCylinder(quadric, radius, radius, length, 12, 1);
+	if (useTexture) {
+		gluQuadricTexture(quadric, false);
 		unbindTexture();
 	}
+	glPopMatrix();
+}
 
-	static void drawRibbon(float time, float phase, bool acrossDepth, float red, float green, float blue)
-	{
-		const int sections = 10;
-		const float length = 0.62f;
-		const float width = 0.10f;
-		const float wave = time * 6.0f + phase;
+static void drawSpearHead()
+{
+	// Spearhead front
+	bindTexture(TEXTURE_SPEAR_METAL);
+	surfaceColor(1.0f, 1.0f, 1.0f);
+	glNormal3f(0.0f, 0.35f, 1.0f);
+	glBegin(GL_TRIANGLES);
+	glTexCoord2f(0.5f, 1.0f);
+	glVertex3f(0.0f, 2.20f, 0.0f);
+	glTexCoord2f(0.0f, 0.0f);
+	glVertex3f(-0.20f, 1.57f, 0.0f);
+	glTexCoord2f(0.5f, 0.18f);
+	glVertex3f(0.0f, 1.48f, 0.10f);
 
-		surfaceColor(red, green, blue);
-		glBegin(GL_QUAD_STRIP);
-		for (int section = 0; section <= sections; ++section) {
-	const float t = section / (sections * 1.0f);
-			const float y = 1.30f - length * t;
-			const float sway = sinf(wave - t * 3.0f) * 0.13f * t;
-			const float flutter = cosf(wave * 0.8f - t * 4.0f) * 0.045f * t;
-			float x;
-			float z;
-			float widthX;
-			float widthZ;
-			if (acrossDepth) {
-				x = sway;
-				z = flutter;
-				widthX = 0.0f;
-				widthZ = width;
-			} else {
-				x = flutter;
-				z = sway;
-				widthX = width;
-				widthZ = 0.0f;
-			}
-			if (acrossDepth) glNormal3f(1.0f, 0.0f, 0.0f);
-			else glNormal3f(0.0f, 0.0f, 1.0f);
-			glVertex3f(x - widthX, y, z - widthZ);
-			glVertex3f(x + widthX, y, z + widthZ);
-		}
-		glEnd();
+	glTexCoord2f(0.5f, 1.0f);
+	glVertex3f(0.0f, 2.20f, 0.0f);
+	glTexCoord2f(0.5f, 0.18f);
+	glVertex3f(0.0f, 1.48f, 0.10f);
+	glTexCoord2f(1.0f, 0.0f);
+	glVertex3f(0.20f, 1.57f, 0.0f);
+
+	glEnd();
+
+	surfaceColor(0.8f, 0.9f, 0.95f);
+	glNormal3f(0.0f, 0.0f, -1.0f);
+	glBegin(GL_TRIANGLES);
+	glTexCoord2f(0.5f, 1.0f);
+	glVertex3f(0.0f, 2.20f, 0.0f);
+	glTexCoord2f(1.0f, 0.0f);
+	glVertex3f(0.20f, 1.57f, 0.0f);
+	glTexCoord2f(0.0f, 0.0f);
+	glVertex3f(-0.20f, 1.57f, 0.0f);
+	glEnd();
+
+	// Spearhead side blades
+	surfaceColor(1.0f, 1.0f, 1.0f);
+	glNormal3f(0.0f, 0.0f, 1.0f);
+	glBegin(GL_TRIANGLES);
+	glTexCoord2f(0.0f, 0.75f);
+	glVertex3f(-0.12f, 1.56f, 0.035f);
+	glTexCoord2f(0.9f, 0.05f);
+	glVertex3f(-0.37f, 1.31f, 0.015f);
+	glTexCoord2f(1.0f, 0.55f);
+	glVertex3f(-0.08f, 1.38f, 0.07f);
+	glTexCoord2f(0.0f, 0.75f);
+	glVertex3f(0.12f, 1.56f, 0.035f);
+	glTexCoord2f(1.0f, 0.55f);
+	glVertex3f(0.08f, 1.38f, 0.07f);
+	glTexCoord2f(0.9f, 0.05f);
+	glVertex3f(0.37f, 1.31f, 0.015f);
+	glEnd();
+	unbindTexture();
+}
+
+static void drawRibbon(float time, float phase, bool acrossDepth, float red, float green, float blue)
+{
+	const int sections = 10;
+	const float length = 0.62f;
+	const float width = 0.10f;
+	const float wave = time * 6.0f + phase;
+	const float widthX = acrossDepth ? 0.0f : width;
+	const float widthZ = acrossDepth ? width : 0.0f;
+
+	surfaceColor(red, green, blue);
+	if (acrossDepth) glNormal3f(1.0f, 0.0f, 0.0f);
+	else glNormal3f(0.0f, 0.0f, 1.0f);
+
+	glBegin(GL_QUAD_STRIP);
+	for (int section = 0; section <= sections; ++section) {
+		const float progress = section / (float)sections;
+		const float y = 1.30f - length * progress;
+		const float sideSway = sinf(wave - progress * 3.0f) * 0.13f * progress;
+		const float depthSway = cosf(wave * 0.8f - progress * 4.0f) * 0.045f * progress;
+		const float x = acrossDepth ? sideSway : depthSway;
+		const float z = acrossDepth ? depthSway : sideSway;
+		glVertex3f(x - widthX, y, z - widthZ);
+		glVertex3f(x + widthX, y, z + widthZ);
 	}
+	glEnd();
+}
 
 void cycleSpearTexture()
 {
@@ -125,7 +115,8 @@ void drawSpear()
 	ManagedTextureSlot shaftTexture;
 	if (useMetalSpear) {
 		shaftTexture = TEXTURE_SPEAR_METAL;
-	} else {
+	}
+	else {
 		shaftTexture = TEXTURE_SPEAR_WOOD;
 	}
 	drawSpearRing(quadric, -1.55f, 2.92f, 0.035f, 1.0f, 1.0f, 1.0f, true, shaftTexture);

@@ -3,12 +3,20 @@
   "WorkspaceRootPath": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\drawCharacter.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\viewport.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\viewport.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
-      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\animation.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\textureManager.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\main.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\lighting.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}",
+      "RelativeMoniker": "D:0:0:{CA9DFC02-E1CB-48DD-96DE-819CF4362169}|GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment.vcxproj|solutionrelative:GraphicsProgrammingAssignment\\lighting.cpp||{D0E1A5C6-B359-4E41-9B60-3365922C2A22}"
     }
   ],
   "DocumentGroupContainers": [
@@ -23,28 +31,58 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "drawCharacter.cpp",
-              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp",
-              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\drawCharacter.cpp",
-              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\drawCharacter.cpp*",
-              "RelativeToolTip": "GraphicsProgrammingAssignment\\drawCharacter.cpp*",
-              "ViewState": "AgIAAD8HAAAAAAAAAAAiwE8HAAAAAAAAAAAAAA==",
+              "Title": "viewport.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\viewport.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\viewport.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\viewport.cpp*",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\viewport.cpp*",
+              "ViewState": "AgIAADMAAAAAAAAAAAAAAEAAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-10T10:24:52.654Z",
+              "WhenOpened": "2026-12-10T15:22:55.29Z",
               "EditorCaption": "",
               "OwnerCaption": "%3"
             },
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "animation.cpp",
-              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
-              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\animation.cpp",
-              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\animation.cpp",
-              "RelativeToolTip": "GraphicsProgrammingAssignment\\animation.cpp",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAlAAAAAAAAAA==",
+              "Title": "textureManager.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\textureManager.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\textureManager.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\textureManager.cpp",
+              "ViewState": "AgIAAFQAAAAAAAAAAAAAAGsAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
-              "WhenOpened": "2026-12-10T10:24:52.661Z"
+              "WhenOpened": "2026-12-10T15:22:07.307Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "main.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\main.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\main.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\main.cpp",
+              "ViewState": "AgIAAKgAAAAAAAAAAAAAANIAAAAPAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-10T15:20:56.257Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "lighting.cpp",
+              "DocumentMoniker": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\lighting.cpp",
+              "RelativeDocumentMoniker": "GraphicsProgrammingAssignment\\lighting.cpp",
+              "ToolTip": "C:\\Users\\lebin\\Documents\\Github\\GraphicsProgrammingAssignment\\GraphicsProgrammingAssignment\\lighting.cpp",
+              "RelativeToolTip": "GraphicsProgrammingAssignment\\lighting.cpp",
+              "ViewState": "AgIAACQAAAAAAAAAAAAAAEAAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000677|",
+              "WhenOpened": "2026-12-10T15:12:13.751Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%3"
             }
           ]
         }

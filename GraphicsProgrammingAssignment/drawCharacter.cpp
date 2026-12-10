@@ -8,6 +8,11 @@ static const float characterScale = 0.75f;
 static const float bodyScaleX = 0.72f;
 static const float bodyScaleY = 0.65f;
 static const float bodyScaleZ = 0.76f;
+static void adjustLegPosition(float y, float z, float angle)
+{
+	glTranslatef(0, bodyScaleY * (y * (1 - cosf(angle)) + z * sinf(angle)),
+		bodyScaleZ * (z * (1 - cosf(angle)) - y * sinf(angle)));
+}
 static const float textureCoordinateCenter = 0.5f;
 static const float characterTextureHeight = 1.4f;
 static const float swordShoulderTextureHeight = 0.8f;
@@ -76,14 +81,14 @@ bool beginClothTexture(ManagedTextureSlot texture)
 
 
 static void setFaceNormal(float x1, float y1, float z1,
-    float x2, float y2, float z2,
-    float x3, float y3, float z3)
+	float x2, float y2, float z2,
+	float x3, float y3, float z3)
 {
-    const float firstX = x2 - x1, firstY = y2 - y1, firstZ = z2 - z1;
-    const float secondX = x3 - x1, secondY = y3 - y1, secondZ = z3 - z1;
-    glNormal3f(firstY * secondZ - firstZ * secondY,
-        firstZ * secondX - firstX * secondZ,
-        firstX * secondY - firstY * secondX);
+	const float firstX = x2 - x1, firstY = y2 - y1, firstZ = z2 - z1;
+	const float secondX = x3 - x1, secondY = y3 - y1, secondZ = z3 - z1;
+	glNormal3f(firstY * secondZ - firstZ * secondY,
+		firstZ * secondX - firstX * secondZ,
+		firstX * secondY - firstY * secondX);
 }
 void drawTri(float x1, float y1, float z1,
 	float x2, float y2, float z2,
@@ -91,7 +96,7 @@ void drawTri(float x1, float y1, float z1,
 	float r, float g, float b)
 {
 	setFaceNormal(x1, y1, z1, x2, y2, z2, x3, y3, z3);
-	if (glIsEnabled(GL_TEXTURE_2D)) {
+	if (isTexture2DEnabled()) {
 		surfaceColor(1.0f, 1.0f, 1.0f);
 	}
 	else {
@@ -603,17 +608,17 @@ void drawHead()
 		float browThickness = 0.024f;
 
 		drawTri(browInnerX, browInnerY, browInnerZ,
-		browPeakX, browPeakY + browThickness, browPeakZ,
-		browPeakX, browPeakY, browPeakZ,
-		browR, browG, browB);
+			browPeakX, browPeakY + browThickness, browPeakZ,
+			browPeakX, browPeakY, browPeakZ,
+			browR, browG, browB);
 		drawTri(browInnerX, browInnerY, browInnerZ,
-		browInnerX, browInnerY + browThickness * 0.8f, browInnerZ,
-		browPeakX, browPeakY + browThickness, browPeakZ,
-		browR, browG, browB);
+			browInnerX, browInnerY + browThickness * 0.8f, browInnerZ,
+			browPeakX, browPeakY + browThickness, browPeakZ,
+			browR, browG, browB);
 		drawTri(browPeakX, browPeakY, browPeakZ,
-		browPeakX, browPeakY + browThickness, browPeakZ,
-		browOuterX, browOuterY, browOuterZ,
-		browR, browG, browB);
+			browPeakX, browPeakY + browThickness, browPeakZ,
+			browOuterX, browOuterY, browOuterZ,
+			browR, browG, browB);
 
 		// Eye
 		float eyeInnerX = 0.06f * sign, eyeInnerY = 0.16f, eyeInnerZ = 0.490f;
@@ -622,13 +627,13 @@ void drawHead()
 		float eyeBottomX = 0.14f * sign, eyeBottomY = 0.12f, eyeBottomZ = 0.490f;
 
 		drawTri(eyeInnerX, eyeInnerY, eyeInnerZ,
-		eyeTopX, eyeTopY, eyeTopZ,
-		eyeBottomX, eyeBottomY, eyeBottomZ,
-		eyeScleraR, eyeScleraG, eyeScleraB);
+			eyeTopX, eyeTopY, eyeTopZ,
+			eyeBottomX, eyeBottomY, eyeBottomZ,
+			eyeScleraR, eyeScleraG, eyeScleraB);
 		drawTri(eyeTopX, eyeTopY, eyeTopZ,
-		eyeOuterX, eyeOuterY, eyeOuterZ,
-		eyeBottomX, eyeBottomY, eyeBottomZ,
-		eyeScleraR, eyeScleraG, eyeScleraB);
+			eyeOuterX, eyeOuterY, eyeOuterZ,
+			eyeBottomX, eyeBottomY, eyeBottomZ,
+			eyeScleraR, eyeScleraG, eyeScleraB);
 
 		// Iris
 		float irisInnerX = 0.10f * sign, irisInnerY = 0.165f, irisInnerZ = 0.494f;
@@ -637,13 +642,13 @@ void drawHead()
 		float irisBottomX = 0.14f * sign, irisBottomY = 0.125f, irisBottomZ = 0.494f;
 
 		drawTri(irisInnerX, irisInnerY, irisInnerZ,
-		irisTopX, irisTopY, irisTopZ,
-		irisBottomX, irisBottomY, irisBottomZ,
-		eyeIrisR, eyeIrisG, eyeIrisB);
+			irisTopX, irisTopY, irisTopZ,
+			irisBottomX, irisBottomY, irisBottomZ,
+			eyeIrisR, eyeIrisG, eyeIrisB);
 		drawTri(irisTopX, irisTopY, irisTopZ,
-		irisOuterX, irisOuterY, irisOuterZ,
-		irisBottomX, irisBottomY, irisBottomZ,
-		eyeIrisR, eyeIrisG, eyeIrisB);
+			irisOuterX, irisOuterY, irisOuterZ,
+			irisBottomX, irisBottomY, irisBottomZ,
+			eyeIrisR, eyeIrisG, eyeIrisB);
 
 		// Pupil
 		float pupilInnerX = 0.12f * sign, pupilInnerY = 0.17f, pupilInnerZ = 0.497f;
@@ -652,58 +657,58 @@ void drawHead()
 		float pupilBottomX = 0.14f * sign, pupilBottomY = 0.15f, pupilBottomZ = 0.497f;
 
 		drawTri(pupilInnerX, pupilInnerY, pupilInnerZ,
-		pupilTopX, pupilTopY, pupilTopZ,
-		pupilBottomX, pupilBottomY, pupilBottomZ,
-		eyePupilR, eyePupilG, eyePupilB);
+			pupilTopX, pupilTopY, pupilTopZ,
+			pupilBottomX, pupilBottomY, pupilBottomZ,
+			eyePupilR, eyePupilG, eyePupilB);
 		drawTri(pupilTopX, pupilTopY, pupilTopZ,
-		pupilOuterX, pupilOuterY, pupilOuterZ,
-		pupilBottomX, pupilBottomY, pupilBottomZ,
-		eyePupilR, eyePupilG, eyePupilB);
+			pupilOuterX, pupilOuterY, pupilOuterZ,
+			pupilBottomX, pupilBottomY, pupilBottomZ,
+			eyePupilR, eyePupilG, eyePupilB);
 
 		// Highlight
 		float highlightX = 0.13f * sign, highlightY = 0.195f, highlightZ = 0.499f;
 		drawTri(highlightX, highlightY, highlightZ,
-		highlightX + 0.02f * sign, highlightY, highlightZ,
-		highlightX, highlightY + 0.02f, highlightZ,
-		1.0f, 1.0f, 1.0f);
+			highlightX + 0.02f * sign, highlightY, highlightZ,
+			highlightX, highlightY + 0.02f, highlightZ,
+			1.0f, 1.0f, 1.0f);
 
 		// Eyelash
 		float eyelashHeight = 0.025f;
 		drawTri(eyeInnerX, eyeInnerY, eyeInnerZ,
-		eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
-		eyeTopX, eyeTopY, eyeTopZ,
-		eyeLashR, eyeLashG, eyeLashB);
+			eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
+			eyeTopX, eyeTopY, eyeTopZ,
+			eyeLashR, eyeLashG, eyeLashB);
 		drawTri(eyeInnerX, eyeInnerY, eyeInnerZ,
-		eyeInnerX, eyeInnerY + eyelashHeight * 0.7f, eyeInnerZ,
-		eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
-		eyeLashR, eyeLashG, eyeLashB);
+			eyeInnerX, eyeInnerY + eyelashHeight * 0.7f, eyeInnerZ,
+			eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
+			eyeLashR, eyeLashG, eyeLashB);
 		drawTri(eyeTopX, eyeTopY, eyeTopZ,
-		eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
-		eyeOuterX + 0.02f * sign, eyeOuterY + eyelashHeight * 0.8f, eyeOuterZ,
-		eyeLashR, eyeLashG, eyeLashB);
+			eyeTopX, eyeTopY + eyelashHeight, eyeTopZ,
+			eyeOuterX + 0.02f * sign, eyeOuterY + eyelashHeight * 0.8f, eyeOuterZ,
+			eyeLashR, eyeLashG, eyeLashB);
 		drawTri(eyeTopX, eyeTopY, eyeTopZ,
-		eyeOuterX + 0.02f * sign, eyeOuterY + eyelashHeight * 0.8f, eyeOuterZ,
-		eyeOuterX, eyeOuterY, eyeOuterZ,
-		eyeLashR, eyeLashG, eyeLashB);
+			eyeOuterX + 0.02f * sign, eyeOuterY + eyelashHeight * 0.8f, eyeOuterZ,
+			eyeOuterX, eyeOuterY, eyeOuterZ,
+			eyeLashR, eyeLashG, eyeLashB);
 
 		// Cheek marks
 		drawTri(0.23f * sign, 0.11f, 0.44f,
-		0.31f * sign, 0.10f, 0.39f,
-		0.23f * sign, 0.09f, 0.44f,
-		whiskerR, whiskerG, whiskerB);
+			0.31f * sign, 0.10f, 0.39f,
+			0.23f * sign, 0.09f, 0.44f,
+			whiskerR, whiskerG, whiskerB);
 		drawTri(0.31f * sign, 0.10f, 0.39f,
-		0.31f * sign, 0.08f, 0.39f,
-		0.23f * sign, 0.09f, 0.44f,
-		whiskerR, whiskerG, whiskerB);
+			0.31f * sign, 0.08f, 0.39f,
+			0.23f * sign, 0.09f, 0.44f,
+			whiskerR, whiskerG, whiskerB);
 
 		drawTri(0.21f * sign, 0.065f, 0.44f,
-		0.29f * sign, 0.050f, 0.39f,
-		0.21f * sign, 0.045f, 0.44f,
-		whiskerR, whiskerG, whiskerB);
+			0.29f * sign, 0.050f, 0.39f,
+			0.21f * sign, 0.045f, 0.44f,
+			whiskerR, whiskerG, whiskerB);
 		drawTri(0.29f * sign, 0.050f, 0.39f,
-		0.29f * sign, 0.030f, 0.39f,
-		0.21f * sign, 0.045f, 0.44f,
-		whiskerR, whiskerG, whiskerB);
+			0.29f * sign, 0.030f, 0.39f,
+			0.21f * sign, 0.045f, 0.44f,
+			whiskerR, whiskerG, whiskerB);
 
 	}
 
@@ -1433,7 +1438,7 @@ void drawWatertightRobeSkirt()
 
 	// Skirt underside
 	glNormal3f(0, -1, 0);
-	if (glIsEnabled(GL_TEXTURE_2D)) {
+	if (isTexture2DEnabled()) {
 		surfaceColor(1.0f, 1.0f, 1.0f);
 	}
 	else {
@@ -1630,7 +1635,7 @@ static void drawArm(GLUquadricObj* quadric,
 	const float wristY = -0.07f;
 	const float wristZ = 0.56f;
 	const bool clothTextureActive = beginClothTexture(limbTexture());
-	gluQuadricTexture(quadric, GL_TRUE);
+	gluQuadricTexture(quadric, true);
 
 	glPushMatrix();
 	glTranslatef(shoulderX - side * 0.020f, shoulderY, shoulderZ);
@@ -1683,7 +1688,7 @@ static void drawArm(GLUquadricObj* quadric,
 	glPopMatrix();
 
 	if (clothTextureActive) unbindTexture();
-	gluQuadricTexture(quadric, GL_FALSE);
+	gluQuadricTexture(quadric, false);
 	drawRock(quadric, wristX, wristY, wristZ, side);
 	if (drawHeldSword || drawHeldSpear) {
 		// Weapon follows the hand
@@ -1763,21 +1768,21 @@ void drawBoot(GLUquadricObj* quadric,
 static void drawLeg(GLUquadricObj* quadric, float side)
 {
 	const float legX = 0.18f * side;
-	const float hipY = 0.62f;
+	const float hipHeight = 0.62f;
 	const float hipZ = 0.0f;
 	const float kneeY = 0.08f;
 	const float kneeZ = 0.04f;
 	const float ankleY = -0.58f;
 	const float ankleZ = 0.10f;
 	const bool clothTextureActive = beginClothTexture(limbTexture());
-	gluQuadricTexture(quadric, GL_TRUE);
+	gluQuadricTexture(quadric, true);
 
 	glPushMatrix();
-	glTranslatef(legX, hipY, hipZ);
+	glTranslatef(legX, hipHeight, hipZ);
 	glRotatef(-getJumpPose().thighAngle, 1, 0, 0);
-	glTranslatef(-legX, -hipY, -hipZ);
+	glTranslatef(-legX, -hipHeight, -hipZ);
 	glPushMatrix();
-	glTranslatef(legX, hipY, hipZ);
+	glTranslatef(legX, hipHeight, hipZ);
 	glRotatef(85.8f, 1.0f, 0.0f, 0.0f);
 	if (clothTextureActive) surfaceColor(1.0f, 1.0f, 1.0f);
 	else surfaceColor(0.16f, 0.48f, 0.46f);
@@ -1806,9 +1811,8 @@ static void drawLeg(GLUquadricObj* quadric, float side)
 	gluDisk(quadric, 0.0, 0.085, 12, 1);
 	glPopMatrix();
 
-	// 踝部抵消大腿和小腿的合成转角，保持鞋底水平。
 	if (clothTextureActive) unbindTexture();
-	gluQuadricTexture(quadric, GL_FALSE);
+	gluQuadricTexture(quadric, false);
 	glTranslatef(legX, ankleY, ankleZ);
 	glRotatef(getJumpPose().thighAngle - getJumpPose().kneeAngle, 1, 0, 0);
 	glTranslatef(-legX, -ankleY, -ankleZ);
@@ -1829,33 +1833,28 @@ void drawLegs()
 
 void drawCharacter()
 {
-	const float animationTime = getAnimationTime();
+	const float elapsedTime = getAnimationTime();
 	glPushMatrix();
 	glTranslatef(0, getJumpHeight(), 0);
 	glScalef(characterScale, characterScale, characterScale);
 	const JumpingPose& jumpingPose = getJumpPose();
-	// 用髋到膝、膝到踝的原始向量抵消屈膝产生的脚底位移。
 	const float degreesToRadians = 0.01745329252f;
-	auto adjustLegPosition = [](float y, float z, float angle) {
-		glTranslatef(0, bodyScaleY * (y * (1 - cosf(angle)) + z * sinf(angle)),
-			bodyScaleZ * (z * (1 - cosf(angle)) - y * sinf(angle)));
-		};
 	adjustLegPosition(-0.54f, 0.04f, -jumpingPose.thighAngle * degreesToRadians);
 	adjustLegPosition(-0.66f, 0.06f, (jumpingPose.kneeAngle - jumpingPose.thighAngle) * degreesToRadians);
 	glPushMatrix();
-	const float hipY = -0.80f + bodyScaleY * 0.62f;
-	glTranslatef(0, hipY, 0);
+	const float hipHeight = -0.80f + bodyScaleY * 0.62f;
+	glTranslatef(0, hipHeight, 0);
 	glRotatef(jumpingPose.bodyLeanAngle + getBowLean(), 1, 0, 0);
-	glTranslatef(0, -hipY, 0);
+	glTranslatef(0, -hipHeight, 0);
 	drawBody();
 	drawArmsWithEquipment(isHoldingSword, isHoldingSpear);
 
 	glPushMatrix();
 	glTranslatef(0.0f, 0.48f, 0.0f);
-	glRotatef(headTurn + 8.0f * sinf(animationTime * 1.7f), 0.0f, 1.0f, 0.0f);
-	float idleHeadTilt = 0.0f;
-	if (!bowActive) idleHeadTilt = 5.0f * sinf(animationTime * 2.0f);
-	glRotatef(headTilt + getBowHeadTilt() + idleHeadTilt, 1.0f, 0.0f, 0.0f);
+	glRotatef(headTurn + 8.0f * sinf(elapsedTime * 1.7f), 0.0f, 1.0f, 0.0f);
+	float idleHeadAngle = 0.0f;
+	if (!bowActive) idleHeadAngle = 5.0f * sinf(elapsedTime * 2.0f);
+	glRotatef(headTilt + getBowHeadTilt() + idleHeadAngle, 1.0f, 0.0f, 0.0f);
 	glTranslatef(0.0f, 0.40f, 0.0f);
 	drawHead();
 	glPopMatrix();

@@ -1,7 +1,7 @@
-#define WINDOW_TITLE L"OpenGL Window"
-
 #include "main.hpp"
 #include "textureManager.hpp"
+
+#define WINDOW_TITLE L"OpenGL Window"
 
 bool isHoldingSword = true;
 bool isHoldingSpear = false;
@@ -12,17 +12,16 @@ float leftElbowAngle = 0.0f;
 float rightShoulderAngle = 0.0f;
 float rightElbowAngle = 0.0f;
 
-// Positive elbow angles lower the hand
 static const float maxElbowAngle = 25.0f;
 static const float minElbowAngle = -70.0f;
 
 LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-	switch(msg)
+	switch (msg)
 	{
 	case WM_DESTROY:
 		PostQuitMessage(0);
-	break;
+		break;
 
 	case WM_LBUTTONDOWN:
 		if ((isHoldingSword || isHoldingSpear) && !bowActive) {
@@ -46,9 +45,11 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			if (isHoldingSword) {
 				isHoldingSword = false;
 				isHoldingSpear = true;
-			} else if (isHoldingSpear) {
+			}
+			else if (isHoldingSpear) {
 				isHoldingSpear = false;
-			} else {
+			}
+			else {
 				isHoldingSword = true;
 			}
 			break;
@@ -60,7 +61,6 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case VK_OEM_MINUS:
 		case VK_SUBTRACT: adjustCameraZoom(-0.1f); break;
 		case 'J':
-			// 长按时忽略重复按键。
 			if ((lParam & (1L << 30)) == 0) startJump();
 			break;
 		case 'B':
@@ -92,7 +92,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		case '3': if (headTurn > -45.0f) headTurn -= 5.0f; break;
 		case '4': if (headTurn < 45.0f) headTurn += 5.0f; break;
 
-		// Left arm controls
+			// Left arm controls
 		case 'E':
 			if (leftShoulderAngle > -55.0f) {
 				leftShoulderAngle -= 5.0f;
@@ -114,7 +114,7 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 			}
 			break;
 
-		// Right arm controls
+			// Right arm controls
 		case 'I':
 			if (rightShoulderAngle < 55.0f) {
 				rightShoulderAngle += 5.0f;
@@ -139,10 +139,10 @@ LRESULT WINAPI WindowProcedure(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam
 		default:
 			break;
 		}
-	break;
+		break;
 
 	default:
-	break;
+		break;
 	}
 
 	return DefWindowProc(hWnd, msg, wParam, lParam);
@@ -162,10 +162,8 @@ bool initPixelFormat(HDC hdc)
 	pfd.nSize = sizeof(PIXELFORMATDESCRIPTOR);
 	pfd.nVersion = 1;
 
-	// Choose pixel format
 	int n = ChoosePixelFormat(hdc, &pfd);
 
-	// Set pixel format
 	if (SetPixelFormat(hdc, n, &pfd))
 	{
 		return true;
