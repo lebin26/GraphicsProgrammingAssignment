@@ -115,10 +115,6 @@ void drawTri(float x1, float y1, float z1,
 
 void cycleSwordTexture()
 {
-	if (isHoldingSpear) {
-		cycleSpearTexture();
-		return;
-	}
 	if (swordTexture == TEXTURE_SWORD_4) {
 		swordTexture = TEXTURE_SWORD_1;
 	}
@@ -241,7 +237,7 @@ static void drawGuardWing(float side)
 	glPushMatrix();
 	if (side < 0.0f) glScalef(-1.0f, 1.0f, 1.0f);
 
-	// Left upper wing.
+	// Left upper wing
 	setFaceNormal(-0.18f, -1.0f, 0.07f, -0.35f, -1.0f, 0.07f, -0.35f, -1.08f, 0.08f);
 	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.18f, -1.0f, 0.07f); glVertex3f(-0.35f, -1.0f, 0.07f); glVertex3f(-0.35f, -1.08f, 0.08f);
@@ -251,7 +247,7 @@ static void drawGuardWing(float side)
 	glVertex3f(-0.35f, -1.0f, 0.07f); glVertex3f(-0.50f, -0.92f, 0.05f); glVertex3f(-0.35f, -1.08f, 0.08f);
 	glEnd();
 
-	// Left lower wing.
+	// Left lower wing
 	setFaceNormal(-0.35f, -1.08f, 0.08f, -0.50f, -0.92f, 0.05f, -0.50f, -1.05f, 0.05f);
 	glBegin(GL_TRIANGLES);
 	glVertex3f(-0.35f, -1.08f, 0.08f); glVertex3f(-0.50f, -0.92f, 0.05f); glVertex3f(-0.50f, -1.05f, 0.05f);
@@ -273,7 +269,7 @@ static void drawGuardWing(float side)
 
 void drawGuard() {
 	setSwordColor(0.50f, 0.52f, 0.56f);
-	// Center guard.
+	// Center guard
 	setFaceNormal(-0.18f, -1.0f, 0.09f, 0.18f, -1.0f, 0.09f, 0.18f, -1.22f, 0.09f);
 	glBegin(GL_QUADS);
 	glVertex3f(-0.18f, -1.0f, 0.09f); glVertex3f(0.18f, -1.0f, 0.09f);

@@ -1,9 +1,0 @@
-Day and night: Skyboxes (skybox-day.png and skybox-night.png) by Kenney, CC0 1.0
-https://opengameart.org/content/skyboxes-1
-
-Dusk: Cloudy Skyboxes (Panorama_Sky_21-512x512.png) by Screaming Brain Studios, CC0 1.0
-https://opengameart.org/content/cloudy-skyboxes-0
-
-Each panorama was reprojected into six 512 x 512, 24-bit BMP faces
-for this project's OpenGL skybox. The dusk panorama was rotated
-to put the sunset in the default view.

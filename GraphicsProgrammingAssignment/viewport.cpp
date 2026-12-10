@@ -58,8 +58,3 @@ void toggleProjectionMode()
 {
 	usePerspective = !usePerspective;
 }
-
-bool usesPerspectiveProjection()
-{
-	return usePerspective;
-}

@@ -5,7 +5,7 @@
 static GLuint loadedTextureIds[TEXTURE_COUNT] = {};
 static bool texture2DEnabled = false;
 
-bool loadAllTextures(const char* directory)
+void loadAllTextures(const char* directory)
 {
 	const std::string textureFolder = directory;
 	const struct {
@@ -43,14 +43,10 @@ bool loadAllTextures(const char* directory)
 		{ TEXTURE_CLOTH_RED_ARMS_LEGS, "Clothes\\Red_ArmsLegs.bmp" }
 	};
 
-	bool allTexturesLoaded = true;
 	for (int i = 0; i < sizeof(textures) / sizeof(textures[0]); ++i) {
 		const std::string path = textureFolder + textures[i].path;
-		if (!loadTexture(textures[i].slot, path.c_str())) {
-			allTexturesLoaded = false;
-		}
+		loadTexture(textures[i].slot, path.c_str());
 	}
-	return allTexturesLoaded;
 }
 
 bool loadTexture(ManagedTextureSlot slot, const char* fileName)

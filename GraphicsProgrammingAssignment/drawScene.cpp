@@ -12,7 +12,7 @@ static const ManagedTextureSlot skyFaces[][6] = {
 		 TEXTURE_SKY_NIGHT_RIGHT, TEXTURE_SKY_NIGHT_TOP, TEXTURE_SKY_NIGHT_BOTTOM },
 };
 
-static void drawSky(float cameraAngle)
+static void drawSky()
 {
 	const bool lightingWasEnabled = isLightingEnabled();
 
@@ -200,9 +200,9 @@ static void drawPathEdge()
 	glEnd();
 }
 
-void drawScene(float cameraAngle)
+void drawScene()
 {
-	drawSky(cameraAngle);
+	drawSky();
 	glPushMatrix();
 	drawFloor();
 	drawPathEdge();

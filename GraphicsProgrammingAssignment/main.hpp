@@ -27,14 +27,13 @@ void cycleSwordTexture();
 void drawHead();
 
 void drawBody();
-void drawArmsWithEquipment(bool drawHeldSword, bool drawHeldSpear);
 
 
 void drawLegs();
 
 void drawCharacter();
 void toggleClothingSet();
-void drawScene(float cameraAngle);
+void drawScene();
 enum class SkyTime { Day, Dusk, Night };
 extern SkyTime skyTime;
 void updateAnimation();
@@ -70,7 +69,6 @@ void adjustCameraZoom(float amount);
 void toggleProjectionMode();
 void applyViewportProjection();
 void applyViewportCamera();
-bool usesPerspectiveProjection();
 void applyLighting();
 bool isLightingEnabled();
 void setLightingEnabled(bool enabled);
