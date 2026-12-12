@@ -88,8 +88,8 @@ static void drawRibbon(float time, float phase, bool acrossDepth, float red, flo
 	else glNormal3f(0.0f, 0.0f, 1.0f);
 
 	glBegin(GL_QUAD_STRIP);
-	for (int section = 0; section <= sections; ++section) {
-		const float progress = section / (float)sections;
+	for (int i = 0; i <= sections; ++i) {
+		const float progress = i / (float)sections;
 		const float y = 1.30f - length * progress;
 		const float sideSway = sinf(wave - progress * 3.0f) * 0.13f * progress;
 		const float depthSway = cosf(wave * 0.8f - progress * 4.0f) * 0.045f * progress;
